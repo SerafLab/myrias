@@ -5,15 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "npm run library:test",
     "build": "tsc -b && vite build",
+    "prebuild": "npm run library:test",
+    "library:test": "node scripts/generate-test-library.ts",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error src scripts *.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "check": "npm run lint && npm run typecheck && vitest --run && vite build",
-    "prepare": "npm run setup:git-hooks",
-    "setup:git-hooks": "git config core.hooksPath .githooks",
     "test": "vitest",
-    "test:run": "vitest --run"
+    "test:run": "vitest --run",
+    "check": "npm run library:test && npm run lint && npm run typecheck && vitest --run && vite build",
+    "prepare": "npm run setup:git-hooks",
+    "setup:git-hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@fontsource/oswald": "5.3.0",

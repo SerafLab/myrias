@@ -26,3 +26,6 @@ dist-ssr
 # Claude Code local state
 .claude/settings.local.json
 .claude/worktrees/
+
+# Generated test Library
+public/library/
