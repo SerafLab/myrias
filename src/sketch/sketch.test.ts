@@ -1,0 +1,149 @@
+import { describe, expect, test } from 'vitest'
+import { backgroundCellColors } from './background.ts'
+import { cellColors, MASK_CELL_H, MASK_CELL_W, type InscriptionMask } from './cell-colors.ts'
+import { HEIGHT_FILL, inscriptionScale, WIDTH_FILL } from './scale.ts'
+import type { Sketch } from './types.ts'
+
+const at = (colors: Float32Array, cols: number, i: number, j: number) => [
+  colors[(j * cols + i) * 3]!,
+  colors[(j * cols + i) * 3 + 1]!,
+  colors[(j * cols + i) * 3 + 2]!,
+]
+
+// Cell centers sit half a cell away from the Sketch corners/edges, so "corner" and "edge" Cells
+// differ from the exact end colors by at most half a cell of gradient: 0.5 / 31 of the range in
+// the shorter direction (31 rows). 0.05 comfortably bounds it while still catching wrong corners.
+const HALF_CELL_TOLERANCE = 0.05
+
+describe('CornerGradient background', () => {
+  const cols = 81
+  const rows = 31
+  const colors = backgroundCellColors(
+    { kind: 'corner', colors: ['#ff0000', '#0000ff', '#ffff00', '#000000'] },
+    cols,
+    rows,
+    16 / 9,
+  )
+
+  test('corner Cells take the corner colors', () => {
+    const expected: [number, number, [number, number, number]][] = [
+      [0, 0, [1, 0, 0]],
+      [cols - 1, 0, [0, 0, 1]],
+      [0, rows - 1, [1, 1, 0]],
+      [cols - 1, rows - 1, [0, 0, 0]],
+    ]
+    for (const [i, j, want] of expected) {
+      const got = at(colors, cols, i, j)
+      for (let k = 0; k < 3; k++) expect(Math.abs(got[k]! - want[k]!)).toBeLessThan(HALF_CELL_TOLERANCE)
+    }
+  })
+
+  test('central Cell is the average of the four colors', () => {
+    const got = at(colors, cols, (cols - 1) / 2, (rows - 1) / 2)
+    const want = [(1 + 0 + 1 + 0) / 4, (0 + 0 + 1 + 0) / 4, (0 + 1 + 0 + 0) / 4]
+    got.forEach((v, k) => expect(v).toBeCloseTo(want[k]!, 5))
+  })
+
+  test('top edge goes from white to black through grey', () => {
+    const edge = backgroundCellColors(
+      { kind: 'corner', colors: ['#ffffff', '#000000', '#ffffff', '#000000'] },
+      cols,
+      rows,
+      16 / 9,
+    )
+    expect(at(edge, cols, 0, 0)[0]!).toBeGreaterThan(1 - HALF_CELL_TOLERANCE)
+    expect(at(edge, cols, cols - 1, 0)[0]!).toBeLessThan(HALF_CELL_TOLERANCE)
+    expect(at(edge, cols, (cols - 1) / 2, 0)[0]!).toBeCloseTo(0.5, 5)
+  })
+})
+
+describe('LinearGradient background', () => {
+  const cols = 80
+  const rows = 30
+  const gradient = (angle: number) =>
+    backgroundCellColors({ kind: 'linear', from: '#ffffff', to: '#000000', angle }, cols, rows, 16 / 9)
+
+  test('90deg: white on the left, black on the right, columns uniform', () => {
+    const colors = gradient(90)
+    // The outermost Cell centers are half a Cell (1/160 of the width) inside the ends.
+    expect(at(colors, cols, 0, 0)[0]!).toBeGreaterThan(1 - 1 / cols)
+    expect(at(colors, cols, cols - 1, 0)[0]!).toBeLessThan(1 / cols)
+    for (let i = 0; i < cols; i++) {
+      for (let j = 1; j < rows; j++) {
+        expect(at(colors, cols, i, j)[0]!).toBeCloseTo(at(colors, cols, i, 0)[0]!, 6)
+      }
+    }
+  })
+
+  test('180deg: white on top, black at the bottom, rows uniform', () => {
+    const colors = gradient(180)
+    expect(at(colors, cols, 0, 0)[0]!).toBeGreaterThan(1 - 1 / rows)
+    expect(at(colors, cols, 0, rows - 1)[0]!).toBeLessThan(1 / rows)
+    for (let j = 0; j < rows; j++) {
+      for (let i = 1; i < cols; i++) {
+        expect(at(colors, cols, i, j)[0]!).toBeCloseTo(at(colors, cols, 0, j)[0]!, 6)
+      }
+    }
+  })
+
+  test('0deg runs bottom to top', () => {
+    const colors = gradient(0)
+    expect(at(colors, cols, 0, 0)[0]!).toBeLessThan(1 / rows)
+    expect(at(colors, cols, 0, rows - 1)[0]!).toBeGreaterThan(1 - 1 / rows)
+  })
+})
+
+describe('cellColors with an Inscription mask', () => {
+  const sketch: Sketch = {
+    background: { kind: 'linear', from: '#000000', to: '#000000', angle: 0 },
+    inscription: { text: 'x', color: '#ffffff', font: 'rubik' },
+  }
+  const cols = 2
+  const rows = 1
+  const maskW = cols * MASK_CELL_W
+  const maskH = rows * MASK_CELL_H
+
+  test('a Cell half covered by a white Inscription on black is middle grey', () => {
+    const mask: InscriptionMask = new Uint8ClampedArray(maskW * maskH)
+    // First Cell: left 4 of 8 pixel columns fully covered; second Cell: empty.
+    for (let y = 0; y < maskH; y++) for (let x = 0; x < MASK_CELL_W / 2; x++) mask[y * maskW + x] = 255
+    const colors = cellColors(sketch, cols, rows, 2 / 3, mask)
+    expect(at(colors, cols, 0, 0)).toEqual([0.5, 0.5, 0.5])
+    expect(at(colors, cols, 1, 0)).toEqual([0, 0, 0])
+  })
+
+  test('an empty mask or no mask leaves the pure background', () => {
+    const empty = cellColors(sketch, cols, rows, 2 / 3, new Uint8ClampedArray(maskW * maskH))
+    const none = cellColors(sketch, cols, rows, 2 / 3, null)
+    expect([...empty]).toEqual([...none])
+    expect([...none]).toEqual([0, 0, 0, 0, 0, 0])
+  })
+})
+
+describe('inscriptionScale', () => {
+  // 16:9 Mosaic mask at 80 x 30 Cells: 640 x 360 px.
+  const W = 640
+  const H = 360
+
+  test('a short word is limited by width', () => {
+    // "KINO" at the reference size: 300 wide, 80 tall ink.
+    const s = inscriptionScale(300, 80, W, H)
+    expect(300 * s).toBeCloseTo(WIDTH_FILL * W, 6)
+    expect(80 * s).toBeLessThan(HEIGHT_FILL * H)
+  })
+
+  test('five lines are limited by height', () => {
+    const inkHeight = 4 * 110 + 80
+    const s = inscriptionScale(300, inkHeight, W, H)
+    expect(inkHeight * s).toBeCloseTo(HEIGHT_FILL * H, 6)
+    expect(300 * s).toBeLessThan(WIDTH_FILL * W)
+  })
+
+  test('margins remain on every side', () => {
+    for (const [iw, ih] of [[300, 80], [100, 500], [900, 900]] as const) {
+      const s = inscriptionScale(iw, ih, W, H)
+      expect(iw * s).toBeLessThanOrEqual(WIDTH_FILL * W + 1e-9)
+      expect(ih * s).toBeLessThanOrEqual(HEIGHT_FILL * H + 1e-9)
+    }
+  })
+})
