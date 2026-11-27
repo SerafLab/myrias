@@ -3,7 +3,126 @@
   font-family: system-ui, sans-serif;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
-  padding: 2rem;
+  overflow-x: hidden;
+}
+
+.app {
+  min-height: 100dvh;
+}
+
+.status {
+  padding: 2rem 1rem;
+  margin: 0;
+}
+
+.status.error {
+  color: #c1121f;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: row;
+  height: 100dvh;
+}
+
+.viewer {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #111;
+}
+
+.viewer canvas {
+  display: block;
+  touch-action: none;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-width: 14rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  background: rgb(0 0 0 / 0.85);
+  color: #fff;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.panel {
+  flex: 0 0 22rem;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.panel .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.panel .row label {
+  flex-direction: row;
+  align-items: center;
+}
+
+.panel .grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.panel input[type='color'] {
+  width: 100%;
+}
+
+.panel textarea,
+.panel select {
+  width: 100%;
+  font: inherit;
+}
+
+@media (max-width: 800px) {
+  .workspace {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .viewer {
+    flex: none;
+    height: 60dvh;
+  }
+
+  .panel {
+    flex: none;
+    overflow-y: visible;
+  }
 }
