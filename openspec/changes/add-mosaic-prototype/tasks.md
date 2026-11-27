@@ -2,8 +2,8 @@
 
 ## 1. Зависимости и проверки
 
-- [ ] 1.1 Добавить точные версии `pixi.js`, `pixi-viewport`, `culori` (с типами), `zod`, `@fontsource/russo-one`, `@fontsource/rubik`, `@fontsource/unbounded`, `@fontsource/oswald` и dev-зависимость `vitest`. Проверить: `npm install` проходит, `npm ls pixi.js pixi-viewport` без ошибок peer-зависимостей.
-- [ ] 1.2 Добавить `scripts/**/*.ts` в `tsconfig.node.json`, скрипты `test` (`vitest`) и `test:run` (`vitest --run`), включить `vitest --run` в `check` между `typecheck` и сборкой. Проверить: `npm run check` проходит с одним временным тестом-заглушкой, а падающий тест-заглушка роняет `check`. Заглушку удалить.
+- [x] 1.1 Добавить точные версии `pixi.js`, `pixi-viewport`, `culori` (с типами), `zod`, `@fontsource/russo-one`, `@fontsource/rubik`, `@fontsource/unbounded`, `@fontsource/oswald` и dev-зависимость `vitest`. Проверить: `npm install` проходит, `npm ls pixi.js pixi-viewport` без ошибок peer-зависимостей.
+- [x] 1.2 Добавить `scripts/**/*.ts` в `tsconfig.node.json`, скрипты `test` (`vitest`) и `test:run` (`vitest --run`), включить `vitest --run` в `check` между `typecheck` и сборкой. Проверить: `npm run check` проходит с одним временным тестом-заглушкой, а падающий тест-заглушка роняет `check`. Заглушку удалить.
 
 ## 2. Библиотека (`poster-library`)
 
