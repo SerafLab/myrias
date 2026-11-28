@@ -28,4 +28,4 @@
 ## 5. Интеграционная проверка
 
 - [x] 5.1 Выполнить `npm run check` и визуальную проверку по `docs/agents/rules/visual-review.md` (настольная ширина и 375 px; три формата; зум до крупного плана; подсказка; атрибуция). Записать, что фактически просмотрено.
-- [ ] 5.2 Пройти ревью по CLAUDE.md: субагент `reviewer` (diff, это изменение, REVIEW.md), `scripts/cross-review.sh codex <база> add-tmdb-library`, `/code-review medium` и `/security-review` (новые сетевые запросы и внешние данные TMDB). Пока push недоступен, база — последний коммит `main` до изменения, а PR не создаётся. Каждую находку исправить или закрыть с причиной.
+- [x] 5.2 Пройти ревью по CLAUDE.md: субагент `reviewer` (diff, это изменение, REVIEW.md), `scripts/cross-review.sh codex <база> add-tmdb-library`, `/code-review medium` и `/security-review` (новые сетевые запросы и внешние данные TMDB). Пока push недоступен, база — последний коммит `main` до изменения, а PR не создаётся. Каждую находку исправить или закрыть с причиной.
