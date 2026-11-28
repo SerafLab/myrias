@@ -1,15 +1,19 @@
-/** World size of one Cell (2:3). Detail textures are twice this, so zoomed-in Posters stay sharp. */
+/** World size of one Cell (2:3). */
 export const CELL_W = 92
 export const CELL_H = 138
 
-/** Overview texture size per Cell and detail texture size per Poster. */
+/** Overview texture size per Cell. */
 export const OVERVIEW_W = 16
 export const OVERVIEW_H = 24
-export const DETAIL_W = 184
-export const DETAIL_H = 276
 
-/** Detail Posters appear once a Cell is at least this wide on screen. */
+/** Detail Posters (TMDB `w185`) appear once a Cell is at least this wide on screen, in CSS px. */
 export const DETAIL_MIN_CELL_PX = 48
+/** Detail level only while at most this many Cells are visible, so they all fit in its cache. */
+export const DETAIL_MAX_VISIBLE = 240
+/** Close-up Posters (TMDB `w342`) once a Cell is wider than `w185` in physical pixels. */
+export const CLOSEUP_MIN_CELL_DEVICE_PX = 185
+/** Close-up level only while at most this many Cells are visible, so they all fit in its cache. */
+export const CLOSEUP_MAX_VISIBLE = 60
 
 /** At the closest zoom one Poster is this share of the viewing area height. */
 export const MAX_ZOOM_POSTER_SHARE = 0.6
@@ -58,6 +62,24 @@ export function zoomLimits(screenW: number, screenH: number, cols: number, rows:
   return { min, max }
 }
 
-export function detailActive(scale: number): boolean {
-  return CELL_W * scale >= DETAIL_MIN_CELL_PX
+export type DetailLevel = 'overview' | 'detail' | 'closeup'
+
+/** Which Poster images to show for a Cell `cellCssPx` wide on screen with `visible` Cells in view. */
+export function detailLevel(cellCssPx: number, devicePixelRatio: number, visible: number): DetailLevel {
+  if (cellCssPx < DETAIL_MIN_CELL_PX || visible > DETAIL_MAX_VISIBLE) return 'overview'
+  if (cellCssPx * devicePixelRatio > CLOSEUP_MIN_CELL_DEVICE_PX && visible <= CLOSEUP_MAX_VISIBLE) return 'closeup'
+  return 'detail'
+}
+
+/** Cells ordered by distance of their centers from the world point (x, y), nearest first. */
+export function nearestFirst(cells: readonly number[], cols: number, x: number, y: number): number[] {
+  const distance = (cell: number) => {
+    const dx = ((cell % cols) + 0.5) * CELL_W - x
+    const dy = (Math.floor(cell / cols) + 0.5) * CELL_H - y
+    return dx * dx + dy * dy
+  }
+  return cells
+    .map((cell) => ({ cell, d: distance(cell) }))
+    .sort((a, b) => a.d - b.d)
+    .map(({ cell }) => cell)
 }

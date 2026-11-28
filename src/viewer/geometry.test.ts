@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CELL_H, CELL_W, cellAt, detailActive, visibleCells, zoomLimits } from './geometry.ts'
+import { CELL_H, CELL_W, cellAt, detailLevel, nearestFirst, visibleCells, zoomLimits } from './geometry.ts'
 
 describe('cellAt', () => {
   const cols = 4
@@ -51,8 +51,40 @@ describe('zoom', () => {
     expect(CELL_H * max).toBeCloseTo(0.6 * 600, 6)
   })
 
-  test('detail Posters appear at 48 px wide Cells', () => {
-    expect(detailActive(47 / CELL_W)).toBe(false)
-    expect(detailActive(48 / CELL_W)).toBe(true)
+})
+
+describe('detailLevel', () => {
+  test('detail Posters appear at 48 CSS px wide Cells', () => {
+    expect(detailLevel(47, 1, 100)).toBe('overview')
+    expect(detailLevel(48, 1, 100)).toBe('detail')
+  })
+
+  test('close-up once a Cell is wider than w185 in physical pixels', () => {
+    expect(detailLevel(100, 2, 30)).toBe('closeup')
+    expect(detailLevel(185, 1, 30)).toBe('detail')
+    expect(detailLevel(186, 1, 30)).toBe('closeup')
+  })
+
+  test('no detail with 241 visible Cells', () => {
+    expect(detailLevel(60, 1, 240)).toBe('detail')
+    expect(detailLevel(60, 1, 241)).toBe('overview')
+  })
+
+  test('close-up falls back to detail when too many Cells are visible for its cache', () => {
+    expect(detailLevel(200, 1, 61)).toBe('detail')
+  })
+})
+
+describe('nearestFirst', () => {
+  test('orders the Cells of a Mosaic from its center to the edges', () => {
+    const cols = 3
+    const rows = 3
+    const all = Array.from({ length: cols * rows }, (_, i) => i)
+    const order = nearestFirst(all, cols, (cols * CELL_W) / 2, (rows * CELL_H) / 2)
+    expect(order[0]).toBe(4)
+    // Edge midpoints before corners: Cells are taller than wide, so left/right come first.
+    expect(order.slice(1, 3).sort()).toEqual([3, 5])
+    expect(order.slice(3, 5).sort()).toEqual([1, 7])
+    expect(order.slice(5).sort()).toEqual([0, 2, 6, 8])
   })
 })

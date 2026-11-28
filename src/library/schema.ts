@@ -2,17 +2,19 @@ import { z } from 'zod'
 
 const posterSchema = z.object({
   id: z.number().int().nonnegative(),
-  title: z.string().min(1),
+  title: z.object({ ru: z.string().min(1), en: z.string().min(1) }),
   year: z.number().int(),
-  genres: z.array(z.string()),
-  // TMDB poster path ("/abc.jpg"); null for test Posters, which are drawn from `id`.
-  poster: z.string().nullable(),
+  /** TMDB genre ids. */
+  genres: z.array(z.number().int()),
+  /** TMDB poster path, e.g. "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg". */
+  poster: z.string().regex(/^\/[\w-]+\.(jpg|png)$/),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 })
 
 export const libraryIndexSchema = z
   .object({
     source: z.string(),
+    generatedAt: z.string().optional(),
     posters: z.array(posterSchema).min(1),
   })
   .refine((index) => new Set(index.posters.map((p) => p.id)).size === index.posters.length, {

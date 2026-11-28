@@ -21,7 +21,8 @@ const NOUNS = [
   'Harbor', 'Garden', 'Empire', 'Letter', 'River', 'Tower', 'Mirror', 'Season', 'Highway', 'Orchard',
   'Promise', 'Shadow', 'Island', 'Window', 'Station', 'Kingdom', 'Voyage', 'Circus', 'Canyon', 'Lantern',
 ]
-const GENRES = ['drama', 'comedy', 'thriller', 'horror', 'romance', 'action', 'sci-fi', 'animation', 'crime', 'adventure']
+/** TMDB genre ids: drama, comedy, thriller, horror, romance, action, sci-fi, animation, crime, adventure. */
+const GENRES = [18, 35, 53, 27, 10749, 28, 878, 16, 80, 12]
 
 function pick<T>(items: readonly T[], random: () => number): T {
   return items[Math.floor(random() * items.length)]!
@@ -56,14 +57,15 @@ export function generateTestLibrary(count = 10_000, seed = 20_260_101): LibraryI
   const posters: Poster[] = []
   for (let id = 1; id <= count; id++) {
     const genreCount = 1 + Math.floor(random() * 3)
-    const genres = new Set<string>()
+    const genres = new Set<number>()
     while (genres.size < genreCount) genres.add(pick(GENRES, random))
+    const title = pickTitle(random)
     posters.push({
       id,
-      title: pickTitle(random),
+      title: { ru: title, en: title },
       year: 1960 + Math.floor(random() * 66),
       genres: [...genres],
-      poster: null,
+      poster: `/test-${id}.jpg`,
       color: pickColor(random),
     })
   }
