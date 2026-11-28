@@ -51,10 +51,12 @@ export function createAssemblyClient(worker: WorkerLike, posterColors: string[])
       done?.resolve(event.data.assignment)
     }
   })
+  // A failed Worker (e.g. its module did not load) never answers: fail now and every later request.
+  let failure: Error | null = null
   worker.addEventListener('error', () => {
-    const error = new Error('Assembly Worker failed')
-    running?.reject(error)
-    waiting?.reject(error)
+    failure = new Error('Assembly Worker failed')
+    running?.reject(failure)
+    waiting?.reject(failure)
     running = waiting = null
   })
   worker.postMessage({ type: 'init', colors: posterColors }, [])
@@ -62,6 +64,7 @@ export function createAssemblyClient(worker: WorkerLike, posterColors: string[])
   return {
     assemble(cellColors) {
       return new Promise((resolve, reject) => {
+        if (failure) return reject(failure)
         const job = { cellColors, resolve, reject }
         if (!running) return send(job)
         waiting?.resolve(null)

@@ -59,6 +59,14 @@ describe('createAssemblyClient', () => {
     await expect(second).rejects.toThrow()
   })
 
+  test('rejects later requests when the Worker failed before any request', async () => {
+    const { worker, fail, assembleRequests } = fakeWorker()
+    const client = createAssemblyClient(worker, ['#000000'])
+    fail()
+    await expect(client.assemble(new Float32Array(3))).rejects.toThrow()
+    expect(assembleRequests()).toHaveLength(0)
+  })
+
   test('does not corrupt the caller array', () => {
     const { worker, sent } = fakeWorker()
     const client = createAssemblyClient(worker, [])
