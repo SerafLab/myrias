@@ -11,6 +11,10 @@ interface Props {
 const CORNER_LABELS = ['Верхний левый угол', 'Верхний правый угол', 'Нижний левый угол', 'Нижний правый угол']
 const FORMATS: FormatId[] = ['16:9', '1:1', '9:16']
 
+const CELL_PLURAL = new Intl.PluralRules('ru')
+const CELL_WORD: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'клетка', few: 'клетки' }
+const cellsLabel = (count: number) => `${count} ${CELL_WORD[CELL_PLURAL.select(count)] ?? 'клеток'}`
+
 export function SketchPanel({ settings, maxWidth, onChange }: Props) {
   const { sketch, format, width, tint } = settings
   const { background, inscription } = sketch
@@ -126,7 +130,7 @@ export function SketchPanel({ settings, maxWidth, onChange }: Props) {
           </select>
         </label>
         <label>
-          Ширина: {width} клеток
+          Ширина: {cellsLabel(width)}
           <input
             type="range"
             min={MIN_GRID_WIDTH}
