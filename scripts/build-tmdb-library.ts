@@ -5,6 +5,7 @@ import sharp from 'sharp'
 import { libraryIndexSchema, type Poster } from '../src/library/schema.ts'
 import {
   averageColor,
+  fetchWithRetry,
   mergeEnglishPages,
   missingRussian,
   russianById,
@@ -16,45 +17,15 @@ const API = 'https://api.themoviedb.org/3'
 const IMAGES = 'https://image.tmdb.org/t/p/w92'
 /** `discover/movie` serves at most 500 pages of 20 films. */
 const PAGES = 500
-const RETRIES = 3
-/** Waits on HTTP 429 before giving up: TMDB's limit resets within seconds. */
-const RATE_LIMIT_RETRIES = 30
-
 const token = process.env.TMDB_TOKEN
 if (!token) {
   console.error('TMDB_TOKEN is not set. Put a TMDB API Read Access Token into .env.local: TMDB_TOKEN=...')
   process.exit(1)
 }
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-
-/** GET with retries: after `Retry-After` on 429, with a pause on network errors and 5xx. */
-async function get(url: string, headers: Record<string, string> = {}): Promise<Response> {
-  for (let attempt = 0; ; attempt++) {
-    let response: Response
-    try {
-      response = await fetch(url, { headers })
-    } catch (error) {
-      if (attempt >= RETRIES) throw error
-      await sleep(1000 * (attempt + 1))
-      continue
-    }
-    if (response.ok) return response
-    if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
-      await sleep(1000 * (Number(response.headers.get('retry-after')) || 1))
-      continue
-    }
-    if (response.status >= 500 && attempt < RETRIES) {
-      await sleep(1000 * (attempt + 1))
-      continue
-    }
-    throw new Error(`HTTP ${response.status} for ${url.replace(API, '')}`)
-  }
-}
-
 const api = pLimit(8)
 const apiGet = <T>(path: string) =>
-  api(async () => (await (await get(`${API}${path}`, { Authorization: `Bearer ${token}` })).json()) as T)
+  api(() => fetchWithRetry(`${API}${path}`, (response) => response.json() as Promise<T>, { Authorization: `Bearer ${token}` }))
 
 async function discover(language: string): Promise<TmdbMovie[][]> {
   let done = 0
@@ -76,7 +47,7 @@ const images = pLimit(16)
 const posterColor = (path: string) =>
   images(async () => {
     try {
-      const buffer = Buffer.from(await (await get(`${IMAGES}${path}`)).arrayBuffer())
+      const buffer = Buffer.from(await fetchWithRetry(`${IMAGES}${path}`, (response) => response.arrayBuffer()))
       const { data, info } = await sharp(buffer).toColourspace('srgb').raw().toBuffer({ resolveWithObject: true })
       return averageColor(data, info.channels)
     } catch (error) {

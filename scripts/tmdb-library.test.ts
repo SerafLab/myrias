@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import {
   averageColor,
+  fetchWithRetry,
   mergeEnglishPages,
   missingRussian,
   russianById,
@@ -95,5 +96,38 @@ describe('averageColor', () => {
 
   test('half white and half black average in linear light, not in sRGB', () => {
     expect(averageColor(image(100, (i) => (i < 50 ? [255, 255, 255] : [0, 0, 0])), 3)).toBe('#bcbcbc')
+  })
+})
+
+describe('fetchWithRetry', () => {
+  const noSleep = () => Promise.resolve()
+  const ok = (body: () => Promise<string>) => ({ ok: true, status: 200, text: body }) as unknown as Response
+  const status = (code: number, retryAfter?: string) =>
+    ({ ok: false, status: code, headers: new Headers(retryAfter ? { 'retry-after': retryAfter } : {}) }) as Response
+
+  test('retries when the body is cut off after the headers', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(ok(() => Promise.reject(new TypeError('terminated'))))
+      .mockResolvedValueOnce(ok(() => Promise.resolve('done')))
+    const body = await fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, noSleep)
+    expect(body).toBe('done')
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  test('waits Retry-After on 429 and gives up on 404', async () => {
+    const sleep = vi.fn(noSleep)
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(status(429, '2'))
+      .mockResolvedValueOnce(status(404))
+    await expect(fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, sleep)).rejects.toThrow('HTTP 404')
+    expect(sleep).toHaveBeenCalledWith(2000)
+  })
+
+  test('stops after a bounded number of network errors', async () => {
+    const fetchFn = vi.fn().mockRejectedValue(new TypeError('offline'))
+    await expect(fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, noSleep)).rejects.toThrow('offline')
+    expect(fetchFn).toHaveBeenCalledTimes(4)
   })
 })

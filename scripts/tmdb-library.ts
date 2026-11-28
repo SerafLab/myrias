@@ -94,3 +94,42 @@ export function averageColor(pixels: Uint8Array, channels: number): string {
   }
   return formatHex({ mode: 'lrgb', r: sum[0]! / count, g: sum[1]! / count, b: sum[2]! / count })
 }
+
+const RETRIES = 3
+/** Waits on HTTP 429 before giving up: TMDB's limit resets within seconds. */
+const RATE_LIMIT_RETRIES = 30
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/**
+ * GET and read the body, retrying the whole request: after `Retry-After` on 429, with a pause on
+ * network errors (including a body cut off after the headers) and 5xx.
+ */
+export async function fetchWithRetry<T>(
+  url: string,
+  read: (response: Response) => Promise<T>,
+  headers: Record<string, string> = {},
+  fetchFn: typeof fetch = fetch,
+  sleep: (ms: number) => Promise<void> = pause,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    let response: Response
+    try {
+      response = await fetchFn(url, { headers })
+      if (response.ok) return await read(response)
+    } catch (error) {
+      if (attempt >= RETRIES) throw error
+      await sleep(1000 * (attempt + 1))
+      continue
+    }
+    if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
+      await sleep(1000 * (Number(response.headers.get('retry-after')) || 1))
+      continue
+    }
+    if (response.status >= 500 && attempt < RETRIES) {
+      await sleep(1000 * (attempt + 1))
+      continue
+    }
+    throw new Error(`HTTP ${response.status} for ${new URL(url).pathname}`)
+  }
+}
