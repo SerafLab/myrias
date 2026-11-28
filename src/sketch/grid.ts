@@ -13,15 +13,15 @@ export const FORMAT_RATIO: Record<FormatId, number> = {
 
 /** Cells are 2:3 (width:height), so the row count follows from the width and the format. */
 export function gridRows(width: number, format: FormatId): number {
-  return Math.round((2 * width) / (3 * FORMAT_RATIO[format]))
+  return Math.max(1, Math.round((2 * width) / (3 * FORMAT_RATIO[format])))
 }
 
 /** Largest width <= 120 whose total Cell count fits in the Library (no Repeats). */
 export function maxGridWidth(format: FormatId, librarySize: number): number {
-  for (let width = MAX_GRID_WIDTH; width > 1; width--) {
+  for (let width = MAX_GRID_WIDTH; width > 0; width--) {
     if (width * gridRows(width, format) <= librarySize) return width
   }
-  return 1
+  return 0
 }
 
 export function clampGridWidth(width: number, format: FormatId, librarySize: number): number {

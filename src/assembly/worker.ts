@@ -10,6 +10,6 @@ self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
     return
   }
   const assignment = assignPosters(posterLab, rgbToOklab(message.cellColors))
-  const response: WorkerResponse = { id: message.id, assignment }
+  const response: WorkerResponse = { assignment }
   self.postMessage(response, { transfer: [assignment.buffer] })
 })

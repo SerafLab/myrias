@@ -6,15 +6,13 @@ import type { Inscription } from './types.ts'
 const REFERENCE_SIZE = 100
 const LINE_HEIGHT = 1.1
 
-function createContext(width: number, height: number) {
-  const canvas =
-    typeof OffscreenCanvas === 'undefined'
-      ? Object.assign(document.createElement('canvas'), { width, height })
-      : new OffscreenCanvas(width, height)
-  const ctx = canvas.getContext('2d', { willReadFrequently: true }) as
-    | CanvasRenderingContext2D
-    | OffscreenCanvasRenderingContext2D
-    | null
+/**
+ * A regular canvas, not OffscreenCanvas: fonts loaded into `document.fonts` are reliably
+ * available to it in every browser.
+ */
+function createContext(width: number, height: number): CanvasRenderingContext2D {
+  const canvas = Object.assign(document.createElement('canvas'), { width, height })
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) throw new Error('Canvas 2D is not available')
   return ctx
 }

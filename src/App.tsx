@@ -47,6 +47,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
   }))
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
+  const [failed, setFailed] = useState(false)
   const settingsRef = useRef(settings)
   const changedAt = useRef(0)
 
@@ -82,12 +83,22 @@ function Workspace({ posters }: { posters: Poster[] }) {
         const { sketch, format, width } = settingsRef.current
         const cols = width
         const rows = gridRows(width, format)
-        const mask = await renderInscriptionMask(sketch.inscription, cols, rows)
-        if (cancelled) return
-        const colors = cellColors(sketch, cols, rows, FORMAT_RATIO[format], mask)
-        const assignment = await client.assemble(colors)
-        if (cancelled || !assignment) return
-        setMosaic({ cols, rows, posters: Array.from(assignment, (index) => posters[index]!), cellColors: colors })
+        let mosaic: MosaicData
+        try {
+          const mask = await renderInscriptionMask(sketch.inscription, cols, rows)
+          if (cancelled) return
+          const colors = cellColors(sketch, cols, rows, FORMAT_RATIO[format], mask)
+          const assignment = await client.assemble(colors)
+          if (cancelled || !assignment) return
+          mosaic = { cols, rows, posters: Array.from(assignment, (index) => posters[index]!), cellColors: colors }
+        } catch (error) {
+          if (cancelled) return
+          console.error(error)
+          setFailed(true)
+          return
+        }
+        setFailed(false)
+        setMosaic(mosaic)
         if (import.meta.env.DEV) {
           requestAnimationFrame(() =>
             requestAnimationFrame(() =>
@@ -108,7 +119,11 @@ function Workspace({ posters }: { posters: Poster[] }) {
 
   return (
     <div className="workspace">
-      <MosaicView mosaic={mosaic} tint={settings.tint} />
+      <MosaicView
+        mosaic={mosaic}
+        tint={settings.tint}
+        error={failed ? 'Не удалось собрать Мозаику. Измените настройки или обновите страницу.' : null}
+      />
       <SketchPanel settings={settings} maxWidth={maxGridWidth(settings.format, posters.length)} onChange={onChange} />
     </div>
   )

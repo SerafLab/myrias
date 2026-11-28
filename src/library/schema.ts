@@ -13,7 +13,7 @@ const posterSchema = z.object({
 export const libraryIndexSchema = z
   .object({
     source: z.string(),
-    posters: z.array(posterSchema),
+    posters: z.array(posterSchema).min(1),
   })
   .refine((index) => new Set(index.posters.map((p) => p.id)).size === index.posters.length, {
     message: 'Poster ids must be unique',

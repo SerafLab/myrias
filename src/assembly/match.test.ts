@@ -56,6 +56,21 @@ describe('assignPosters', () => {
     for (let g = 1; g < groups.length; g++) expect(groups[g]!).toBeLessThan(groups[g - 1]!)
   })
 
+  test('a large uniform area uses the closest Posters once each, then the next closest', () => {
+    const cellCount = 200
+    const target = rgbToOklab(Float32Array.of(0.2, 0.8, 0.3)) // saturated green: rare in the Library
+    const cells = new Float32Array(cellCount * 3)
+    for (let c = 0; c < cellCount; c++) cells.set(target, c * 3)
+    const assignment = assignPosters(posterLab, cells)
+
+    const distance = (p: number) =>
+      Math.hypot(posterLab[p * 3]! - target[0]!, posterLab[p * 3 + 1]! - target[1]!, posterLab[p * 3 + 2]! - target[2]!)
+    const closest = Array.from({ length: library.posters.length }, (_, p) => p)
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, cellCount)
+    expect(new Set(assignment)).toEqual(new Set(closest))
+  })
+
   test('refuses more Cells than Posters', () => {
     expect(() => assignPosters(posterLab.subarray(0, 3), new Float32Array(6))).toThrow()
   })

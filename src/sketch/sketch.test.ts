@@ -91,6 +91,18 @@ describe('LinearGradient background', () => {
     expect(at(colors, cols, 0, 0)[0]!).toBeLessThan(1 / rows)
     expect(at(colors, cols, 0, rows - 1)[0]!).toBeGreaterThan(1 - 1 / rows)
   })
+
+  test('45deg follows CSS in the true 16:9 proportions, not a stretched square', () => {
+    // CSS: direction (sin, -cos), line length w|sin| + h|cos|. At the top-center point of a
+    // 16:9 box (w = 16/9, h = 1) that gives t = 0.5 + 0.5 / (16/9 + 1) = 0.68, so the color is
+    // 0.32. A gradient computed in a unit square would give t = 0.75 (color 0.25) instead.
+    const odd = backgroundCellColors({ kind: 'linear', from: '#ffffff', to: '#000000', angle: 45 }, 81, 31, 16 / 9)
+    expect(at(odd, 81, 40, 0)[0]!).toBeCloseTo(0.32, 1)
+    expect(Math.abs(at(odd, 81, 40, 0)[0]! - 0.32)).toBeLessThan(0.02)
+    // Corners: top-right is the end color, bottom-left the start color (within half a Cell).
+    expect(at(odd, 81, 80, 0)[0]!).toBeLessThan(HALF_CELL_TOLERANCE)
+    expect(at(odd, 81, 0, 30)[0]!).toBeGreaterThan(1 - HALF_CELL_TOLERANCE)
+  })
 })
 
 describe('cellColors with an Inscription mask', () => {

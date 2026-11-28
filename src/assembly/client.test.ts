@@ -4,15 +4,17 @@ import type { WorkerRequest, WorkerResponse } from './protocol.ts'
 
 function fakeWorker() {
   const sent: WorkerRequest[] = []
-  let listener: (event: MessageEvent<WorkerResponse>) => void = () => {}
-  const worker: WorkerLike = {
-    postMessage: (message) => void sent.push(message),
-    addEventListener: (_type, l) => void (listener = l),
+  const listeners: { message?: (event: MessageEvent<WorkerResponse>) => void; error?: (event: Event) => void } = {}
+  const worker = {
+    postMessage: (message: WorkerRequest) => void sent.push(message),
+    addEventListener: (type: 'message' | 'error', listener: never) => void (listeners[type] = listener),
     terminate: () => {},
-  }
-  const reply = (id: number, value: number) =>
-    listener({ data: { id, assignment: Int32Array.of(value) } } as MessageEvent<WorkerResponse>)
-  return { worker, sent, reply }
+  } as WorkerLike
+  const reply = (value: number) =>
+    listeners.message!({ data: { assignment: Int32Array.of(value) } } as MessageEvent<WorkerResponse>)
+  const fail = () => listeners.error!(new Event('error'))
+  const assembleRequests = () => sent.filter((m) => m.type === 'assemble')
+  return { worker, sent, reply, fail, assembleRequests }
 }
 
 describe('createAssemblyClient', () => {
@@ -28,10 +30,33 @@ describe('createAssemblyClient', () => {
     const client = createAssemblyClient(worker, ['#000000'])
     const first = client.assemble(new Float32Array(3))
     const second = client.assemble(new Float32Array(3))
-    reply(2, 22)
-    reply(1, 11) // late answer to the superseded request
+    reply(11) // answer to the superseded first request
+    reply(22)
     expect(await first).toBeNull()
     expect([...(await second)!]).toEqual([22])
+  })
+
+  test('keeps at most one request waiting, so stale ones are never assembled', async () => {
+    const { worker, reply, assembleRequests } = fakeWorker()
+    const client = createAssemblyClient(worker, ['#000000'])
+    const results = [1, 2, 3, 4].map((v) => client.assemble(Float32Array.of(v)))
+    expect(assembleRequests()).toHaveLength(1)
+    reply(10)
+    expect(assembleRequests()).toHaveLength(2)
+    expect([...(assembleRequests()[1] as { cellColors: Float32Array }).cellColors]).toEqual([4])
+    reply(40)
+    expect(await Promise.all(results.slice(0, 3))).toEqual([null, null, null])
+    expect([...(await results[3]!)!]).toEqual([40])
+  })
+
+  test('rejects pending requests when the Worker fails', async () => {
+    const { worker, fail } = fakeWorker()
+    const client = createAssemblyClient(worker, ['#000000'])
+    const first = client.assemble(new Float32Array(3))
+    const second = client.assemble(new Float32Array(3))
+    fail()
+    await expect(first).rejects.toThrow()
+    await expect(second).rejects.toThrow()
   })
 
   test('does not corrupt the caller array', () => {
@@ -40,6 +65,6 @@ describe('createAssemblyClient', () => {
     const colors = Float32Array.of(1, 2, 3)
     void client.assemble(colors)
     expect([...colors]).toEqual([1, 2, 3])
-    expect(sent[1]).toMatchObject({ type: 'assemble', id: 1 })
+    expect(sent[1]).toMatchObject({ type: 'assemble' })
   })
 })

@@ -32,13 +32,19 @@ export interface TooltipState {
   /** Position inside the viewer, in CSS pixels. */
   x: number
   y: number
-  /** True near the right edge: show the tooltip to the left of the pointer. */
-  flip: boolean
+  /** Near the right edge: show the tooltip to the left of the pointer. */
+  flipX: boolean
+  /** Near the bottom edge: show the tooltip above the pointer. */
+  flipY: boolean
 }
 
-const DETAIL_CACHE_MIN = 300
-/** Extra textures kept beyond the visible ones, so small pans do not redraw Posters. */
-const DETAIL_CACHE_SLACK = 60
+/** Live detail textures at most: bounds GPU memory (~200 KB each) on any screen size. */
+const DETAIL_CACHE = 300
+/**
+ * Detail level only while this many Cells are visible, so they all fit in the cache with room
+ * left for small pans. On large screens detail therefore starts at a closer zoom than 48 px.
+ */
+const DETAIL_MAX_VISIBLE = 240
 /** Detail textures drawn per frame, so zooming in does not freeze the page. */
 const DETAIL_PER_FRAME = 60
 
@@ -53,7 +59,7 @@ export class MosaicScene {
   private readonly detailLayer = new Container()
   private readonly tintSprite = new Sprite()
   private readonly sprites = new Map<number, Sprite>()
-  private readonly cache = new Lru<Texture>(DETAIL_CACHE_MIN, (texture) => texture.destroy(true))
+  private readonly cache = new Lru<Texture>(DETAIL_CACHE, (texture) => texture.destroy(true))
   private readonly observer: ResizeObserver
   private readonly abort = new AbortController()
   private data: MosaicData | null = null
@@ -107,7 +113,14 @@ export class MosaicScene {
       },
       { signal },
     )
-    canvas.addEventListener('pointerleave', () => this.onTooltip(null), { signal })
+    // A finished tap also fires pointerleave; only a mouse or pen leaving hides the tooltip.
+    canvas.addEventListener(
+      'pointerleave',
+      (event) => {
+        if (event.pointerType !== 'touch') this.onTooltip(null)
+      },
+      { signal },
+    )
 
     this.observer = new ResizeObserver(() => this.resize())
     this.observer.observe(container)
@@ -245,7 +258,10 @@ export class MosaicScene {
   private updateDetail(): void {
     const data = this.data
     if (!data || this.destroyed) return
-    if (!detailActive(this.viewport.scale.x)) {
+    const bounds = this.viewport.getVisibleBounds()
+    const range = visibleCells(bounds.left, bounds.top, bounds.right, bounds.bottom, data.cols, data.rows)
+    const visible = range ? (range.i1 - range.i0 + 1) * (range.j1 - range.j0 + 1) : 0
+    if (!detailActive(this.viewport.scale.x) || visible > DETAIL_MAX_VISIBLE) {
       if (this.sprites.size > 0) {
         for (const sprite of this.sprites.values()) sprite.destroy()
         this.sprites.clear()
@@ -254,8 +270,6 @@ export class MosaicScene {
       return
     }
 
-    const bounds = this.viewport.getVisibleBounds()
-    const range = visibleCells(bounds.left, bounds.top, bounds.right, bounds.bottom, data.cols, data.rows)
     const key = range ? `${range.i0},${range.i1},${range.j0},${range.j1}` : 'none'
     if (key === this.detailKey) return
     this.detailKey = key
@@ -274,8 +288,7 @@ export class MosaicScene {
       }
     }
 
-    // Keep every visible texture; touch existing ones so they are the most recently used.
-    this.cache.capacity = Math.max(DETAIL_CACHE_MIN, wanted.length + DETAIL_CACHE_SLACK)
+    // Touch the visible textures so they are the most recently used and never evicted.
     for (const cell of wanted) this.cache.get(cell)
 
     const centerX = (bounds.left + bounds.right) / 2
@@ -334,7 +347,14 @@ export class MosaicScene {
       return
     }
     const poster = data.posters[cell]!
-    this.onTooltip({ title: poster.title, year: poster.year, x, y, flip: x > this.container.clientWidth - 220 })
+    this.onTooltip({
+      title: poster.title,
+      year: poster.year,
+      x,
+      y,
+      flipX: x > this.container.clientWidth - 220,
+      flipY: y > this.container.clientHeight - 80,
+    })
   }
 
   destroy(): void {
@@ -343,8 +363,10 @@ export class MosaicScene {
     cancelAnimationFrame(this.frame)
     this.abort.abort()
     this.observer.disconnect()
-    this.cache.clear()
-    this.viewport.destroy({ children: true })
+    // Detail sprites share the cache textures: drop them first, then release the cache.
+    this.clearDetail()
+    // The viewport leaves the stage when destroyed, so the overview and Tint textures go with it here.
+    this.viewport.destroy({ children: true, texture: true, textureSource: true })
     this.app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true })
   }
 }

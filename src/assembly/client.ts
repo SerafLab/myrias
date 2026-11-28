@@ -4,46 +4,74 @@ import type { WorkerRequest, WorkerResponse } from './protocol.ts'
 export interface WorkerLike {
   postMessage(message: WorkerRequest, transfer: Transferable[]): void
   addEventListener(type: 'message', listener: (event: MessageEvent<WorkerResponse>) => void): void
+  addEventListener(type: 'error', listener: (event: Event) => void): void
   terminate(): void
 }
 
 export interface AssemblyClient {
   /**
    * Assembles the Mosaic for these Cell colors. Resolves with the Poster index per Cell, or with
-   * null when a newer request superseded this one (its answer must not be applied).
+   * null when a newer request superseded this one (its answer must not be applied). Rejects when
+   * the Worker fails.
    */
   assemble(cellColors: Float32Array): Promise<Int32Array | null>
   dispose(): void
 }
 
+interface Job {
+  cellColors: Float32Array
+  resolve: (assignment: Int32Array | null) => void
+  reject: (error: Error) => void
+}
+
+/**
+ * At most one request runs in the Worker and at most one waits. A newer request replaces the
+ * waiting one, so fast typing never queues up stale assemblies behind the latest settings.
+ */
 export function createAssemblyClient(worker: WorkerLike, posterColors: string[]): AssemblyClient {
-  let latest = 0
-  const pending = new Map<number, (assignment: Int32Array | null) => void>()
+  let running: Job | null = null
+  let waiting: Job | null = null
+
+  const send = (job: Job) => {
+    running = job
+    // Copy, so the caller keeps its array: the copy's buffer is transferred.
+    const copy = job.cellColors.slice()
+    worker.postMessage({ type: 'assemble', cellColors: copy }, [copy.buffer])
+  }
 
   worker.addEventListener('message', (event) => {
-    const { id, assignment } = event.data
-    pending.get(id)?.(id === latest ? assignment : null)
-    pending.delete(id)
+    const done = running
+    running = null
+    if (waiting) {
+      done?.resolve(null)
+      const next = waiting
+      waiting = null
+      send(next)
+    } else {
+      done?.resolve(event.data.assignment)
+    }
+  })
+  worker.addEventListener('error', () => {
+    const error = new Error('Assembly Worker failed')
+    running?.reject(error)
+    waiting?.reject(error)
+    running = waiting = null
   })
   worker.postMessage({ type: 'init', colors: posterColors }, [])
 
   return {
     assemble(cellColors) {
-      const id = ++latest
-      for (const [oldId, resolve] of pending) {
-        resolve(null)
-        pending.delete(oldId)
-      }
-      return new Promise((resolve) => {
-        pending.set(id, resolve)
-        // Copy, so the caller keeps its array: the copy's buffer is transferred.
-        const copy = cellColors.slice()
-        worker.postMessage({ type: 'assemble', id, cellColors: copy }, [copy.buffer])
+      return new Promise((resolve, reject) => {
+        const job = { cellColors, resolve, reject }
+        if (!running) return send(job)
+        waiting?.resolve(null)
+        waiting = job
       })
     },
     dispose() {
-      for (const resolve of pending.values()) resolve(null)
-      pending.clear()
+      running?.resolve(null)
+      waiting?.resolve(null)
+      running = waiting = null
       worker.terminate()
     },
   }

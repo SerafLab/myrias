@@ -2,7 +2,7 @@
 export class Lru<V> {
   private readonly map = new Map<number, V>()
 
-  capacity: number
+  readonly capacity: number
   private readonly onEvict: (value: V) => void
 
   constructor(capacity: number, onEvict: (value: V) => void) {
@@ -26,11 +26,7 @@ export class Lru<V> {
 
   set(key: number, value: V): void {
     this.map.set(key, value)
-    this.trim()
-  }
-
-  /** Evicts least recently used values until the size fits the capacity. */
-  trim(): void {
+    // Evict least recently used values until the size fits the capacity.
     for (const [key, value] of this.map) {
       if (this.map.size <= this.capacity) break
       this.map.delete(key)

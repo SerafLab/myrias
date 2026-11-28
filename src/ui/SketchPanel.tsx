@@ -133,7 +133,7 @@ export function SketchPanel({ settings, maxWidth, onChange }: Props) {
           Ширина: {cellsLabel(width)}
           <input
             type="range"
-            min={MIN_GRID_WIDTH}
+            min={Math.min(MIN_GRID_WIDTH, maxWidth)}
             max={maxWidth}
             value={width}
             onChange={(e) => onChange({ ...settings, width: Number(e.target.value) })}
