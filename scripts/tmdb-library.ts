@@ -88,6 +88,7 @@ const LINEAR = Float64Array.from({ length: 256 }, (_, v) => toLinear({ mode: 'rg
 export function averageColor(pixels: Uint8Array, channels: number): string {
   const sum = [0, 0, 0]
   const count = Math.floor(pixels.length / channels)
+  if (count === 0) throw new Error('No pixels')
   for (let p = 0; p < count * channels; p += channels) {
     for (let k = 0; k < 3; k++) sum[k]! += LINEAR[pixels[p + k]!]!
   }

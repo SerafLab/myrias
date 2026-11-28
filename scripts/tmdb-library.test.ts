@@ -89,6 +89,10 @@ describe('averageColor', () => {
     expect(lightness).toBeLessThan(80)
   })
 
+  test('an empty image is an error, not an invalid color', () => {
+    expect(() => averageColor(new Uint8Array(0), 3)).toThrow()
+  })
+
   test('half white and half black average in linear light, not in sRGB', () => {
     expect(averageColor(image(100, (i) => (i < 50 ? [255, 255, 255] : [0, 0, 0])), 3)).toBe('#bcbcbc')
   })

@@ -17,6 +17,8 @@ const IMAGES = 'https://image.tmdb.org/t/p/w92'
 /** `discover/movie` serves at most 500 pages of 20 films. */
 const PAGES = 500
 const RETRIES = 3
+/** Waits on HTTP 429 before giving up: TMDB's limit resets within seconds. */
+const RATE_LIMIT_RETRIES = 30
 
 const token = process.env.TMDB_TOKEN
 if (!token) {
@@ -38,7 +40,7 @@ async function get(url: string, headers: Record<string, string> = {}): Promise<R
       continue
     }
     if (response.ok) return response
-    if (response.status === 429) {
+    if (response.status === 429 && attempt < RATE_LIMIT_RETRIES) {
       await sleep(1000 * (Number(response.headers.get('retry-after')) || 1))
       continue
     }

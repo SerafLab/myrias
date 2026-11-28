@@ -251,14 +251,14 @@ export class MosaicScene {
       const poster = data.posters[cell]!
       const cached = this.thumbnails.get(poster.id)
       if (cached) {
-        ctx.drawImage(cached, ...at(cell))
+        ctx.drawImage(cached, ...at(cell), OVERVIEW_W, OVERVIEW_H)
         continue
       }
       const load = this.overviewQueue.load(posterUrl(poster.poster, 'w92'), OVERVIEW_W, OVERVIEW_H, (bitmap) => {
         this.thumbnails.set(poster.id, bitmap)
-        ctx.drawImage(bitmap, ...at(cell))
+        ctx.drawImage(bitmap, ...at(cell), OVERVIEW_W, OVERVIEW_H)
         loaded++
-        this.scheduleOverviewUpload(texture)
+        this.scheduleOverviewUpload()
       })
       loads.push(load)
     }
@@ -273,11 +273,12 @@ export class MosaicScene {
     return texture
   }
 
-  private scheduleOverviewUpload(texture: Texture): void {
+  /** Uploads the current overview canvas to the GPU at most once per `OVERVIEW_UPLOAD_MS`. */
+  private scheduleOverviewUpload(): void {
     if (this.overviewUpload) return
     this.overviewUpload = window.setTimeout(() => {
       this.overviewUpload = 0
-      if (!this.destroyed && this.overview.texture === texture) texture.source.update()
+      if (!this.destroyed) this.overview.texture.source.update()
     }, OVERVIEW_UPLOAD_MS)
   }
 
