@@ -93,7 +93,17 @@ console.log('Russian pass')
 const ru = russianById(await discover('ru-RU'))
 const missing = missingRussian(films, ru)
 console.log(`  fetching ${missing.length} Russian titles one by one`)
-await Promise.all(missing.map(async (id) => ru.set(id, await apiGet<TmdbMovie>(`/movie/${id}?language=ru-RU`))))
+await Promise.all(
+  missing.map(async (id) => {
+    try {
+      ru.set(id, await apiGet<TmdbMovie>(`/movie/${id}?language=ru-RU`))
+    } catch (error) {
+      // Without a Russian response the film keeps its English title (empty title -> English).
+      console.warn(`  no Russian title for ${id}: ${String(error)}`)
+      ru.set(id, { id, title: '', original_title: '', original_language: '', poster_path: null, release_date: '' })
+    }
+  }),
+)
 
 console.log('Poster colors')
 let colored = 0
