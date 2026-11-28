@@ -125,6 +125,19 @@ describe('fetchWithRetry', () => {
     expect(sleep).toHaveBeenCalledWith(2000)
   })
 
+  test('gives up after 30 retries on 429', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(status(429))
+    await expect(fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, noSleep)).rejects.toThrow('HTTP 429')
+    expect(fetchFn).toHaveBeenCalledTimes(31)
+  })
+
+  test('rate limiting does not use up the network error retries', async () => {
+    const fetchFn = vi.fn()
+    for (let i = 0; i < 5; i++) fetchFn.mockResolvedValueOnce(status(429))
+    fetchFn.mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce(ok(() => Promise.resolve('done')))
+    expect(await fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, noSleep)).toBe('done')
+  })
+
   test('stops after a bounded number of network errors', async () => {
     const fetchFn = vi.fn().mockRejectedValue(new TypeError('offline'))
     await expect(fetchWithRetry('https://x.test/a', (r) => r.text(), {}, fetchFn, noSleep)).rejects.toThrow('offline')

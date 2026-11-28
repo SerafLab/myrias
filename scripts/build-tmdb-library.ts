@@ -6,6 +6,7 @@ import { libraryIndexSchema, type Poster } from '../src/library/schema.ts'
 import {
   averageColor,
   fetchWithRetry,
+  HttpError,
   mergeEnglishPages,
   missingRussian,
   russianById,
@@ -69,7 +70,9 @@ await Promise.all(
     try {
       ru.set(id, await apiGet<TmdbMovie>(`/movie/${id}?language=ru-RU`))
     } catch (error) {
-      // Without a Russian response the film keeps its English title (empty title -> English).
+      // A film unknown to TMDB in Russian keeps its English title (empty title -> English);
+      // any other failure stops the build.
+      if (!(error instanceof HttpError && error.status === 404)) throw error
       console.warn(`  no Russian title for ${id}: ${String(error)}`)
       ru.set(id, { id, title: '', original_title: '', original_language: '', poster_path: null, release_date: '' })
     }
