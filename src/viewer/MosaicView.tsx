@@ -101,12 +101,12 @@ export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
       )}
       {state === 'no-webgl' && (
         <div className="overlay">
-          <StateCard title="Не удалось показать Мозаику" text="Этот браузер не может показать Мозаику: нужна поддержка WebGL." />
+          <StateCard title="Could not show the Mosaic" text="This browser cannot show the Mosaic: WebGL support is required." />
         </div>
       )}
       {state === 'error' && (
         <div className="overlay blur">
-          <StateCard title="Не удалось собрать Мозаику" text="Измените настройки или обновите страницу." />
+          <StateCard title="Could not build the Mosaic" text="Change the settings or reload the page." />
         </div>
       )}
       {tooltip && (

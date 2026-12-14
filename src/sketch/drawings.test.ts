@@ -5,7 +5,7 @@ test('the set has six shapes and six emoji, each with a Russian label', () => {
   expect(DRAWINGS.filter((d) => d.kind === 'shape')).toHaveLength(6)
   expect(DRAWINGS.filter((d) => d.kind === 'emoji')).toHaveLength(6)
   expect(new Set(DRAWINGS.map((d) => d.id)).size).toBe(12)
-  for (const d of DRAWINGS) expect(d.label).toMatch(/^[А-Яа-яЁё]+$/)
+  for (const d of DRAWINGS) expect(d.label).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/)
 })
 
 test('every emoji points to a bundled SVG', () => {

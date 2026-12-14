@@ -18,8 +18,8 @@ describe('assemblyKey', () => {
     expect(assemblyKey({ ...DEFAULT_SETTINGS, sketch: drawing })).not.toBe(base)
   })
 
-  test('the default Sketch is still the «КИНО» Inscription', () => {
+  test('the default Sketch is still the «CINEMA» Inscription', () => {
     expect(DEFAULT_SETTINGS.sketch.layer).toBe('inscription')
-    expect(DEFAULT_SETTINGS.sketch.inscription).toEqual({ text: 'КИНО', color: '#ffffff', font: 'rubik' })
+    expect(DEFAULT_SETTINGS.sketch.inscription).toEqual({ text: 'CINEMA', color: '#ffffff', font: 'rubik' })
   })
 })

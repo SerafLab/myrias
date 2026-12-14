@@ -53,11 +53,11 @@ export default function App() {
       {library?.ok === false && (
         <div className="viewer solo">
           <StateCard
-            title="Не удалось загрузить библиотеку постеров"
-            text="Без неё мозаику не собрать. Проверьте соединение и попробуйте ещё раз."
+            title="Could not load the poster library"
+            text="The Mosaic cannot be built without it. Check your connection and try again."
             action={
               <button className="btn" type="button" onClick={() => location.reload()}>
-                Обновить
+                Retry
               </button>
             }
           />
@@ -204,7 +204,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
         onChange={onChange}
       />
       {!narrow && (
-        <button ref={fabRef} className="fab" type="button" aria-label="Открыть настройки" inert={!collapsed} onClick={toggle}>
+        <button ref={fabRef} className="fab" type="button" aria-label="Open settings" inert={!collapsed} onClick={toggle}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
             <circle cx="16" cy="7" r="2" />
