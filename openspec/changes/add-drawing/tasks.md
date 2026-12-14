@@ -2,7 +2,7 @@
 
 ## 1. Набор и модель
 
-- [ ] 1.1 Скачать шесть SVG Noto Emoji из `2D/svg/` (`emoji_u1f3a5`, `emoji_u1f39f`, `emoji_u1f37f`, `emoji_u1f3ac`, `emoji_u1f4fd`, `emoji_u1f308`) в `src/assets/emoji/`, дописать в `NOTICE` источник и Apache 2.0. Проверить: файлы — корректный SVG с `viewBox`, `npm run check` проходит.
+- [x] 1.1 Скачать шесть SVG Noto Emoji из `2D/svg/` (`emoji_u1f3a5`, `emoji_u1f39f`, `emoji_u1f37f`, `emoji_u1f3ac`, `emoji_u1f4fd`, `emoji_u1f308`) в `src/assets/emoji/`, дописать в `NOTICE` источник и Apache 2.0. Проверить: файлы — корректный SVG с `viewBox`, `npm run check` проходит.
 - [ ] 1.2 Модель по решению 1 design (`Drawing`, `layer`, значения по умолчанию, `assemblyKey`). Набор по решению 2 design в `src/sketch/drawings.ts`. Проверить тестами: Эскиз по умолчанию не изменился; `assemblyKey` меняется при смене `layer` и `drawing`; у каждого `DrawingId` есть подпись на русском.
 
 ## 2. Слой и вписывание (`sketch`)
