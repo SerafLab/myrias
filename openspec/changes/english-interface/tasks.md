@@ -15,9 +15,9 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Remove "(interface in Russian)" from `README.md`, replace `docs/screenshot.jpg` with a 1440×900 screenshot of the default «CINEMA» Mosaic, and update its alt text; verify the image shows «CINEMA»
+- [x] 3.1 Remove "(interface in Russian)" from `README.md`, replace `docs/screenshot.jpg` with a 1440×900 screenshot of the default «CINEMA» Mosaic, and update its alt text; verify the image shows «CINEMA»
 
 ## 4. Integration check
 
-- [ ] 4.1 `npm run check` passes and `grep -rE '[А-Яа-яЁё]' src index.html` finds only test fixtures for Russian titles in `src/library/schema.test.ts`
-- [ ] 4.2 View the site at desktop (1440×900) and mobile (375×812) widths: the panel, background offers (Drawing mode), tooltip and default Mosaic are in English and nothing overflows
+- [x] 4.1 `npm run check` passes and `grep -rE '[А-Яа-яЁё]' src index.html` finds only test fixtures for Russian titles in `src/library/schema.test.ts`
+- [x] 4.2 View the site at desktop (1440×900) and mobile (375×812) widths: the panel, background offers (Drawing mode), tooltip and default Mosaic are in English and nothing overflows

@@ -415,7 +415,7 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
                   <input id="drawing-ink" type="color" value={drawing.color} onChange={(e) => setDrawing({ ...drawing, color: e.target.value })} />
                 </div>
               ) : (
-                <p className="hint">The emoji is built in its own colors</p>
+                <p className="hint">The emoji keeps its own colors</p>
               )}
               <BackgroundOffers
                 drawing={drawing}
