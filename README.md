@@ -45,4 +45,4 @@ npm run library:tmdb
 
 ## License
 
-Code: [MIT](LICENSE). Movie data and posters come from [TMDB](https://www.themoviedb.org/) and are subject to its terms. This product uses the TMDB API but is not endorsed or certified by TMDB.
+Code: [MIT](LICENSE). Movie data (see [NOTICE](NOTICE)) and posters come from [TMDB](https://www.themoviedb.org/) and are subject to its terms. This product uses the TMDB API but is not endorsed or certified by TMDB.
