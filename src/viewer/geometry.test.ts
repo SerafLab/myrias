@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { CELL_H, CELL_W, cellAt, detailLevel, nearestFirst, visibleCells, zoomLimits } from './geometry.ts'
+import { CELL_H, CELL_W, cellAt, detailLevel, nearestFirst, tooltipPosition, visibleCells, zoomLimits } from './geometry.ts'
 
 describe('cellAt', () => {
   const cols = 4
@@ -26,7 +26,12 @@ describe('cellAt', () => {
 
 describe('visibleCells', () => {
   test('clips to the grid', () => {
-    expect(visibleCells(-500, -500, 99999, 99999, 4, 3)).toEqual({ i0: 0, i1: 3, j0: 0, j1: 2 })
+    expect(visibleCells(-500, -500, 99999, 99999, 4, 3)).toEqual({
+      i0: 0,
+      i1: 3,
+      j0: 0,
+      j1: 2,
+    })
   })
 
   test('selects the intersecting Cells', () => {
@@ -50,7 +55,6 @@ describe('zoom', () => {
     expect(30 * CELL_H * min).toBeLessThanOrEqual(600 + 1e-6)
     expect(CELL_H * max).toBeCloseTo(0.6 * 600, 6)
   })
-
 })
 
 describe('detailLevel', () => {
@@ -86,5 +90,28 @@ describe('nearestFirst', () => {
     expect(order.slice(1, 3).sort()).toEqual([3, 5])
     expect(order.slice(3, 5).sort()).toEqual([1, 7])
     expect(order.slice(5).sort()).toEqual([0, 2, 6, 8])
+  })
+})
+
+describe('tooltipPosition', () => {
+  test('sits right of and below the pointer when it fits', () => {
+    expect(tooltipPosition(100, 100, 200, 80, 800, 600)).toEqual({
+      left: 112,
+      top: 112,
+    })
+  })
+
+  test('flips left near the right edge', () => {
+    expect(tooltipPosition(700, 100, 200, 80, 800, 600).left).toBe(488)
+  })
+
+  test('flips above near the bottom edge', () => {
+    expect(tooltipPosition(100, 560, 200, 80, 800, 600).top).toBe(468)
+  })
+
+  test('is clamped inside a narrow view', () => {
+    const { left } = tooltipPosition(70, 100, 260, 80, 343, 600)
+    expect(left).toBe(4)
+    expect(left + 260).toBeLessThanOrEqual(343 - 4)
   })
 })

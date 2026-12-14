@@ -661,12 +661,17 @@ textarea {
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
 }
 
-/* Smaller than the product name, as TMDB's logo rules require. */
+/* Always visible, outside the collapsible panel. Smaller than the product name, as TMDB's logo rules require. */
 .tmdb {
+  position: fixed;
+  z-index: 5;
+  left: 48px;
+  right: calc(var(--panel-w) + var(--gap) * 3);
+  bottom: 18px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: auto 0 0;
+  margin: 0;
   font-size: 11px;
   line-height: 1.45;
   color: var(--faint);
@@ -762,7 +767,14 @@ textarea {
   }
 
   .tmdb {
-    margin-top: 0;
+    position: static;
+    order: 1;
+    flex: none;
+    padding: 0 16px 10px;
+  }
+
+  .panel {
+    order: 2;
   }
 
   /* The viewer is short here: keep the overlay card compact. */

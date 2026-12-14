@@ -1,5 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
-import tmdbLogo from '../assets/tmdb-logo.svg'
+import { useId, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
 import type { Background, CornerColors, FontId, FormatId, Settings } from '../sketch/types.ts'
@@ -12,6 +11,8 @@ interface Props {
   /** Narrow screen: the panel is a bottom sheet and its whole header toggles it. */
   narrow: boolean
   onToggle: () => void
+  /** The collapse button: focus moves here when the panel expands. */
+  toggleRef: Ref<HTMLButtonElement>
   onChange: (settings: Settings) => void
 }
 
@@ -19,7 +20,10 @@ const CORNER_LABELS = ['Верхний левый угол', 'Верхний п�
 const FORMATS: FormatId[] = ['16:9', '1:1', '9:16']
 
 const CELL_PLURAL = new Intl.PluralRules('ru')
-const CELL_WORD: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'клетка', few: 'клетки' }
+const CELL_WORD: Partial<Record<Intl.LDMLPluralRule, string>> = {
+  one: 'клетка',
+  few: 'клетки',
+}
 const cellsLabel = (count: number) => `${count} ${CELL_WORD[CELL_PLURAL.select(count)] ?? 'клеток'}`
 
 interface SegmentedProps<T extends string> {
@@ -71,19 +75,27 @@ function Slider({ label, valueText, min, max, value, onChange, labelExtra }: Sli
   )
 }
 
-export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, onChange }: Props) {
+export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, toggleRef, onChange }: Props) {
   const { sketch, format, width, tint } = settings
   const { background, inscription } = sketch
   const font = fontById(inscription.font)
 
   const setBackground = (next: Background) => onChange({ ...settings, sketch: { ...sketch, background: next } })
   const setInscription = (patch: Partial<typeof inscription>) =>
-    onChange({ ...settings, sketch: { ...sketch, inscription: { ...inscription, ...patch } } })
+    onChange({
+      ...settings,
+      sketch: { ...sketch, inscription: { ...inscription, ...patch } },
+    })
 
   const switchKind = (kind: Background['kind']) => {
     if (kind === background.kind) return
     if (background.kind === 'corner') {
-      setBackground({ kind: 'linear', from: background.colors[0], to: background.colors[3], angle: 135 })
+      setBackground({
+        kind: 'linear',
+        from: background.colors[0],
+        to: background.colors[3],
+        angle: 135,
+      })
     } else {
       const { from, to } = background
       setBackground({ kind: 'corner', colors: [from, to, to, from] })
@@ -116,6 +128,7 @@ export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, o
         <span className="grab" aria-hidden="true" />
         <h2>Настройки</h2>
         <button
+          ref={toggleRef}
           className="icon"
           type="button"
           aria-expanded={!collapsed}
@@ -167,7 +180,9 @@ export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, o
             <>
               <div
                 className="gradbox"
-                style={{ background: `linear-gradient(${background.angle}deg, ${background.from}, ${background.to})` }}
+                style={{
+                  background: `linear-gradient(${background.angle}deg, ${background.from}, ${background.to})`,
+                }}
               >
                 <input
                   type="color"
@@ -230,7 +245,14 @@ export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, o
                   checked={inscription.font === option.id}
                   onChange={() => setInscription({ font: option.id as FontId })}
                 />
-                <span style={{ fontFamily: `"${option.family}"`, fontWeight: option.weight }}>Аа</span>
+                <span
+                  style={{
+                    fontFamily: `"${option.family}"`,
+                    fontWeight: option.weight,
+                  }}
+                >
+                  Аа
+                </span>
               </label>
             ))}
           </div>
@@ -265,15 +287,6 @@ export function SketchPanel({ settings, maxWidth, collapsed, narrow, onToggle, o
             onChange={(next) => onChange({ ...settings, tint: next / 100 })}
           />
         </section>
-
-        <p className="tmdb">
-          <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
-            <img src={tmdbLogo} alt="TMDB" />
-          </a>
-          <span>
-            Данные о фильмах и постеры — TMDB. Продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.
-          </span>
-        </p>
       </form>
     </aside>
   )

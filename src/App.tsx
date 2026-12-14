@@ -8,7 +8,10 @@ import { renderInscriptionMask } from './sketch/mask.ts'
 import { assemblyKey, DEFAULT_SETTINGS } from './sketch/settings.ts'
 import type { Settings } from './sketch/types.ts'
 import { SketchPanel } from './ui/SketchPanel.tsx'
+import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
 import { StateCard } from './ui/StateCard.tsx'
+import { TmdbCredit } from './ui/TmdbCredit.tsx'
+import { viewerState } from './ui/viewer-state.ts'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 
@@ -22,9 +25,6 @@ const subscribeNarrow = (notify: () => void) => {
   return () => query.removeEventListener('change', notify)
 }
 const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW_QUERY).matches)
-
-/** Colors of the default Sketch: the dots under the loading placeholder. */
-const LOADING_DOTS = DEFAULT_SETTINGS.sketch.background.kind === 'corner' ? DEFAULT_SETTINGS.sketch.background.colors : []
 
 export default function App() {
   const [library, setLibrary] = useState<LibraryResult | null>(null)
@@ -47,17 +47,7 @@ export default function App() {
       </h1>
       {library === null && (
         <div className="viewer solo">
-          <div className="loading" role="status">
-            <div className="skeleton" />
-            <p>
-              <span className="dots" aria-hidden="true">
-                {LOADING_DOTS.map((color) => (
-                  <i key={color} style={{ background: color }} />
-                ))}
-              </span>
-              Загружаем библиотеку постеров…
-            </p>
-          </div>
+          <LoadingPlaceholder />
         </div>
       )}
       {library?.ok === false && (
@@ -74,6 +64,7 @@ export default function App() {
         </div>
       )}
       {library?.ok === true && <Workspace posters={library.library.posters} />}
+      <TmdbCredit />
     </main>
   )
 }
@@ -89,6 +80,9 @@ function Workspace({ posters }: { posters: Poster[] }) {
   const [collapsed, setCollapsed] = useState(false)
   const [refitKey, setRefitKey] = useState(0)
   const narrow = useNarrow()
+  const fabRef = useRef<HTMLButtonElement>(null)
+  const headerButtonRef = useRef<HTMLButtonElement>(null)
+  const moveFocus = useRef(false)
   const settingsRef = useRef(settings)
   const changedAt = useRef(0)
 
@@ -131,7 +125,12 @@ function Workspace({ posters }: { posters: Poster[] }) {
           const colors = cellColors(sketch, cols, rows, FORMAT_RATIO[format], mask)
           const assignment = await client.assemble(colors)
           if (cancelled || !assignment) return
-          mosaic = { cols, rows, posters: Array.from(assignment, (index) => posters[index]!), cellColors: colors }
+          mosaic = {
+            cols,
+            rows,
+            posters: Array.from(assignment, (index) => posters[index]!),
+            cellColors: colors,
+          }
         } catch (error) {
           if (cancelled) return
           console.error(error)
@@ -156,26 +155,51 @@ function Workspace({ posters }: { posters: Poster[] }) {
   }, [key, client, posters])
 
   const onChange = (next: Settings) =>
-    setSettings({ ...next, width: clampGridWidth(next.width, next.format, posters.length) })
+    setSettings({
+      ...next,
+      width: clampGridWidth(next.width, next.format, posters.length),
+    })
+
+  // Keep keyboard focus on a visible control: the FAB after collapsing, the header button after expanding.
+  // On a narrow screen the header button stays visible, so focus stays there.
+  useEffect(() => {
+    if (!moveFocus.current || narrow) return
+    moveFocus.current = false
+    ;(collapsed ? fabRef : headerButtonRef).current?.focus()
+  }, [collapsed, narrow])
 
   const toggle = () => {
+    moveFocus.current = true
     setCollapsed((value) => !value)
     setRefitKey((value) => value + 1)
   }
 
   return (
     <div className="workspace" data-collapsed={collapsed || undefined}>
-      <MosaicView mosaic={mosaic} tint={settings.tint} failed={failed} refitKey={refitKey} />
+      <MosaicView
+        mosaic={mosaic}
+        tint={settings.tint}
+        loading={
+          viewerState({
+            library: 'ready',
+            hasMosaic: mosaic !== null,
+            failed,
+          }) === 'placeholder'
+        }
+        failed={failed}
+        refitKey={refitKey}
+      />
       <SketchPanel
         settings={settings}
         maxWidth={maxGridWidth(settings.format, posters.length)}
         collapsed={collapsed}
         narrow={narrow}
         onToggle={toggle}
+        toggleRef={headerButtonRef}
         onChange={onChange}
       />
       {!narrow && (
-        <button className="fab" type="button" aria-label="Открыть настройки" inert={!collapsed} onClick={toggle}>
+        <button ref={fabRef} className="fab" type="button" aria-label="Открыть настройки" inert={!collapsed} onClick={toggle}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
             <circle cx="16" cy="7" r="2" />

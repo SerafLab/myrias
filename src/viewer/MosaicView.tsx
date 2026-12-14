@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { LoadingPlaceholder } from '../ui/LoadingPlaceholder.tsx'
 import { StateCard } from '../ui/StateCard.tsx'
+import { tooltipPosition } from './geometry.ts'
 import { posterUrl } from './poster-images.ts'
 import { MosaicScene, type MosaicData, type TooltipState } from './scene.ts'
 
@@ -9,17 +11,37 @@ const LAYOUT_TRANSITION_MS = 450
 interface Props {
   mosaic: MosaicData | null
   tint: number
+  /** The first Mosaic is not assembled yet: the loading placeholder is shown. */
+  loading: boolean
   /** The assembly failed: a card is shown over the blurred viewer. */
   failed: boolean
   /** Changes whenever the viewing area is about to change size: the Mosaic is then refitted. */
   refitKey: number
 }
 
-export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
+export function MosaicView({ mosaic, tint, loading, failed, refitKey }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<MosaicScene | null>(null)
   const [sceneFailed, setSceneFailed] = useState(false)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
+  const tooltipRef = useRef<HTMLDivElement>(null)
+
+  // Place the card using its real size, before paint.
+  useLayoutEffect(() => {
+    const card = tooltipRef.current
+    if (!tooltip || !card) return
+    const view = containerRef.current!
+    const { left, top } = tooltipPosition(
+      tooltip.x,
+      tooltip.y,
+      card.offsetWidth,
+      card.offsetHeight,
+      view.clientWidth,
+      view.clientHeight,
+    )
+    card.style.left = `${left}px`
+    card.style.top = `${top}px`
+  }, [tooltip])
 
   useEffect(() => {
     const container = containerRef.current!
@@ -71,6 +93,11 @@ export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
 
   return (
     <div className="viewer" ref={containerRef}>
+      {loading && !sceneFailed && (
+        <div className="overlay">
+          <LoadingPlaceholder />
+        </div>
+      )}
       {sceneFailed && (
         <div className="overlay">
           <StateCard title="Не удалось показать Мозаику" text="Этот браузер не может показать Мозаику: нужна поддержка WebGL." />
@@ -82,15 +109,7 @@ export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
         </div>
       )}
       {tooltip && (
-        <div
-          className="tooltip"
-          role="tooltip"
-          style={{
-            left: tooltip.x,
-            top: tooltip.y,
-            transform: `translate(${tooltip.flipX ? 'calc(-100% - 12px)' : '12px'}, ${tooltip.flipY ? 'calc(-100% - 12px)' : '12px'})`,
-          }}
-        >
+        <div ref={tooltipRef} className="tooltip" role="tooltip">
           {/* CORS mode like the overview fetch: the TMDB CDN sends Access-Control-Allow-Origin only to
               requests with an Origin and without Vary, so a plain <img> would cache a response the
               overview's CORS fetch of the same URL then cannot use. */}

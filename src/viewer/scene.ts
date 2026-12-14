@@ -34,10 +34,6 @@ export interface TooltipState {
   /** Position inside the viewer, in CSS pixels. */
   x: number
   y: number
-  /** Near the right edge: show the tooltip to the left of the pointer. */
-  flipX: boolean
-  /** Near the bottom edge: show the tooltip above the pointer. */
-  flipY: boolean
 }
 
 /** Image size and live texture limit per level: bounds GPU memory on any screen size. */
@@ -438,8 +434,6 @@ export class MosaicScene {
       poster: poster.poster,
       x,
       y,
-      flipX: x > this.container.clientWidth - 280,
-      flipY: y > this.container.clientHeight - 90,
     })
   }
 
