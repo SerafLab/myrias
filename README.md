@@ -1,5 +1,7 @@
 # Myrias
 
+**Ten thousand films, one picture.**
+
 [![CI](https://github.com/SerafLab/myrias/actions/workflows/ci.yml/badge.svg)](https://github.com/SerafLab/myrias/actions/workflows/ci.yml)
 [![Deploy](https://github.com/SerafLab/myrias/actions/workflows/pages.yml/badge.svg)](https://github.com/SerafLab/myrias/actions/workflows/pages.yml)
 
