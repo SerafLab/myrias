@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import tmdbLogo from './assets/tmdb-logo.svg'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createAssemblyClient, createAssemblyWorker, type AssemblyClient } from './assembly/client.ts'
 import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
@@ -9,11 +8,22 @@ import { renderInscriptionMask } from './sketch/mask.ts'
 import { assemblyKey, DEFAULT_SETTINGS } from './sketch/settings.ts'
 import type { Settings } from './sketch/types.ts'
 import { SketchPanel } from './ui/SketchPanel.tsx'
+import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
+import { StateCard } from './ui/StateCard.tsx'
+import { TmdbCredit } from './ui/TmdbCredit.tsx'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 
 /** Pause after the last settings change before the Mosaic is recomputed. */
 const DEBOUNCE_MS = 100
+
+const NARROW_QUERY = '(max-width: 720px)'
+const subscribeNarrow = (notify: () => void) => {
+  const query = matchMedia(NARROW_QUERY)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW_QUERY).matches)
 
 export default function App() {
   const [library, setLibrary] = useState<LibraryResult | null>(null)
@@ -30,21 +40,30 @@ export default function App() {
 
   return (
     <main className="app">
-      {library === null && <p className="status">Загрузка библиотеки постеров…</p>}
+      <h1 className="brand">
+        <i aria-hidden="true" />
+        Постерная мозаика
+      </h1>
+      {library === null && (
+        <div className="viewer solo">
+          <LoadingPlaceholder />
+        </div>
+      )}
       {library?.ok === false && (
-        <p className="status error" role="alert">
-          Не удалось загрузить библиотеку постеров. Мозаику собрать нельзя.
-        </p>
+        <div className="viewer solo">
+          <StateCard
+            title="Не удалось загрузить библиотеку постеров"
+            text="Без неё мозаику не собрать. Проверьте соединение и попробуйте ещё раз."
+            action={
+              <button className="btn" type="button" onClick={() => location.reload()}>
+                Обновить
+              </button>
+            }
+          />
+        </div>
       )}
       {library?.ok === true && <Workspace posters={library.library.posters} />}
-      <footer className="attribution">
-        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
-          <img src={tmdbLogo} alt="TMDB" />
-        </a>
-        <p>
-          Данные о фильмах и постеры — TMDB. Продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.
-        </p>
-      </footer>
+      <TmdbCredit />
     </main>
   )
 }
@@ -57,6 +76,12 @@ function Workspace({ posters }: { posters: Poster[] }) {
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
   const [failed, setFailed] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [refitKey, setRefitKey] = useState(0)
+  const narrow = useNarrow()
+  const fabRef = useRef<HTMLButtonElement>(null)
+  const headerButtonRef = useRef<HTMLButtonElement>(null)
+  const moveFocus = useRef(false)
   const settingsRef = useRef(settings)
   const changedAt = useRef(0)
 
@@ -99,7 +124,12 @@ function Workspace({ posters }: { posters: Poster[] }) {
           const colors = cellColors(sketch, cols, rows, FORMAT_RATIO[format], mask)
           const assignment = await client.assemble(colors)
           if (cancelled || !assignment) return
-          mosaic = { cols, rows, posters: Array.from(assignment, (index) => posters[index]!), cellColors: colors }
+          mosaic = {
+            cols,
+            rows,
+            posters: Array.from(assignment, (index) => posters[index]!),
+            cellColors: colors,
+          }
         } catch (error) {
           if (cancelled) return
           console.error(error)
@@ -124,16 +154,51 @@ function Workspace({ posters }: { posters: Poster[] }) {
   }, [key, client, posters])
 
   const onChange = (next: Settings) =>
-    setSettings({ ...next, width: clampGridWidth(next.width, next.format, posters.length) })
+    setSettings({
+      ...next,
+      width: clampGridWidth(next.width, next.format, posters.length),
+    })
+
+  // Keep keyboard focus on a visible control: the FAB after collapsing, the header button after expanding.
+  // On a narrow screen the header button stays visible, so focus stays there.
+  useEffect(() => {
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    if (!narrow) (collapsed ? fabRef : headerButtonRef).current?.focus()
+  }, [collapsed, narrow])
+
+  const toggle = () => {
+    moveFocus.current = true
+    setCollapsed((value) => !value)
+    setRefitKey((value) => value + 1)
+  }
 
   return (
-    <div className="workspace">
+    <div className="workspace" data-collapsed={collapsed || undefined}>
       <MosaicView
         mosaic={mosaic}
         tint={settings.tint}
-        error={failed ? 'Не удалось собрать Мозаику. Измените настройки или обновите страницу.' : null}
+        failed={failed}
+        refitKey={refitKey}
       />
-      <SketchPanel settings={settings} maxWidth={maxGridWidth(settings.format, posters.length)} onChange={onChange} />
+      <SketchPanel
+        settings={settings}
+        maxWidth={maxGridWidth(settings.format, posters.length)}
+        collapsed={collapsed}
+        narrow={narrow}
+        onToggle={toggle}
+        toggleRef={headerButtonRef}
+        onChange={onChange}
+      />
+      {!narrow && (
+        <button ref={fabRef} className="fab" type="button" aria-label="Открыть настройки" inert={!collapsed} onClick={toggle}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+        </button>
+      )}
     </div>
   )
 }

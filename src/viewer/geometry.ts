@@ -83,3 +83,25 @@ export function nearestFirst(cells: readonly number[], cols: number, x: number, 
     .sort((a, b) => a.d - b.d)
     .map(({ cell }) => cell)
 }
+
+/** Top-left of the tooltip card: right of and below the pointer, flipped when it does not fit, kept inside the view. */
+export function tooltipPosition(
+  pointerX: number,
+  pointerY: number,
+  cardW: number,
+  cardH: number,
+  viewW: number,
+  viewH: number,
+  offset = 12,
+  margin = 4,
+): { left: number; top: number } {
+  const place = (pointer: number, card: number, view: number) => {
+    const preferred = pointer + offset
+    const start = preferred + card + margin <= view ? preferred : pointer - offset - card
+    return Math.max(margin, Math.min(start, view - card - margin))
+  }
+  return {
+    left: place(pointerX, cardW, viewW),
+    top: place(pointerY, cardH, viewH),
+  }
+}

@@ -17,6 +17,7 @@
     "setup:git-hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
+    "@fontsource/manrope": "5.3.2",
     "@fontsource/oswald": "5.3.0",
     "@fontsource/rubik": "5.3.0",
     "@fontsource/russo-one": "5.3.0",
