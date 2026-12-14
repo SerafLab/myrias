@@ -23,6 +23,8 @@ export function SnapshotButton({ source }: { source: SnapshotSource | null }) {
   const [state, setState] = useState<(Progress & { source: SnapshotSource }) | null>(null)
   const progress = state && state.source === source ? state : null
   const controller = useRef<AbortController | null>(null)
+  /** The message disappears after «Cancel» or «Save»: focus goes back to the button. */
+  const button = useRef<HTMLButtonElement>(null)
 
   useEffect(() => () => controller.current?.abort(), [source])
 
@@ -56,11 +58,13 @@ export function SnapshotButton({ source }: { source: SnapshotSource | null }) {
   const cancel = () => {
     controller.current?.abort()
     setState(null)
+    button.current?.focus()
   }
 
   return (
     <>
       <button
+        ref={button}
         className="icon"
         type="button"
         aria-label="Save image"
@@ -78,7 +82,9 @@ export function SnapshotButton({ source }: { source: SnapshotSource | null }) {
       </button>
       {progress &&
         createPortal(
-          <div className="toast snapshot-toast" data-shown="">
+          // React events bubble along the component tree, through the portal, up to the panel header,
+          // which toggles the sheet on a narrow screen.
+          <div className="toast snapshot-toast" data-shown="" onClick={(event) => event.stopPropagation()}>
             <span role="status">{progress.phase === 'preparing' ? `Preparing image… ${progress.percent}%` : 'Image ready'}</span>
             {progress.phase === 'preparing' ? (
               <button type="button" onClick={cancel}>
@@ -90,6 +96,7 @@ export function SnapshotButton({ source }: { source: SnapshotSource | null }) {
                 onClick={() => {
                   void shareFile(progress.file)
                   setState(null)
+                  button.current?.focus()
                 }}
               >
                 Save
