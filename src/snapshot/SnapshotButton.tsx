@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { FormatId } from '../sketch/types.ts'
-import type { MosaicData } from '../viewer/scene.ts'
-import { canShareFile, downloadFile, shareFile } from './deliver.ts'
-import { renderSnapshot } from './render.ts'
-import { snapshotFileName, snapshotSize } from './size.ts'
-
-/** What the Snapshot is made of: the Mosaic shown now with its Tint and format. */
-export interface SnapshotSource {
-  mosaic: MosaicData
-  tint: number
-  format: FormatId
-}
+import { shareFile } from './deliver.ts'
+import { prepareSnapshot, type SnapshotSource } from './prepare.ts'
 
 /** Progress is announced in steps, so a screen reader is not flooded. */
 const PERCENT_STEP = 10
@@ -19,36 +9,36 @@ const PERCENT_STEP = 10
 type Progress = { phase: 'preparing'; percent: number } | { phase: 'ready'; file: File }
 
 export function SnapshotButton({ source }: { source: SnapshotSource | null }) {
-  // The state belongs to one source: a new source (any settings change) makes it idle without an effect.
+  // The state belongs to one source: hidden at once for a new source (any settings change), cleared by the effect below.
   const [state, setState] = useState<(Progress & { source: SnapshotSource }) | null>(null)
   const progress = state && state.source === source ? state : null
   const controller = useRef<AbortController | null>(null)
   /** The message disappears after «Cancel» or «Save»: focus goes back to the button. */
   const button = useRef<HTMLButtonElement>(null)
 
-  useEffect(() => () => controller.current?.abort(), [source])
+  // A new source cancels the preparation and drops a ready file, so it is not kept in memory.
+  useEffect(
+    () => () => {
+      controller.current?.abort()
+      setState(null)
+    },
+    [source],
+  )
 
   const start = async () => {
     if (!source || progress) return
-    const { mosaic, tint, format } = source
     const abort = new AbortController()
     controller.current = abort
     setState({ source, phase: 'preparing', percent: 0 })
     try {
-      const blob = await renderSnapshot(mosaic, tint, snapshotSize(mosaic.cols, mosaic.rows, format), {
+      const prepared = await prepareSnapshot(source, {
         signal: abort.signal,
         onProgress: (done, total) => {
           const percent = Math.floor((done / total) * (100 / PERCENT_STEP)) * PERCENT_STEP
           setState((current) => (current?.source === source && current.phase === 'preparing' && current.percent !== percent ? { ...current, percent } : current))
         },
       })
-      const file = new File([blob], snapshotFileName(format), { type: 'image/jpeg' })
-      if (canShareFile(file)) {
-        setState({ source, phase: 'ready', file })
-      } else {
-        downloadFile(file)
-        setState(null)
-      }
+      setState(prepared.phase === 'ready' ? { source, ...prepared } : null)
     } catch (error) {
       if (!abort.signal.aborted) console.error(error)
       setState((current) => (abort.signal.aborted ? current : null))

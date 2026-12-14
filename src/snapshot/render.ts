@@ -34,7 +34,7 @@ const defaultCanvas = (width: number, height: number): SnapshotCanvas => {
   return canvas
 }
 
-const abortError = () => new DOMException('Snapshot cancelled', 'AbortError')
+export const abortError = () => new DOMException('Snapshot cancelled', 'AbortError')
 
 /**
  * Draws the whole Mosaic as a JPEG: every Cell in its Poster's color, then its Poster image
@@ -87,7 +87,16 @@ export async function renderSnapshot(data: MosaicData, tint: number, size: Snaps
     }
   }
 
+  // Encoding takes a while on a phone: a cancel during it must not produce the file either.
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not encode the Snapshot'))), 'image/jpeg', JPEG_QUALITY),
+    canvas.toBlob(
+      (blob) => {
+        if (signal?.aborted) reject(abortError())
+        else if (blob) resolve(blob)
+        else reject(new Error('Could not encode the Snapshot'))
+      },
+      'image/jpeg',
+      JPEG_QUALITY,
+    ),
   )
 }

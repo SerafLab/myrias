@@ -13,7 +13,7 @@ import { SketchPanel } from './ui/SketchPanel.tsx'
 import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
 import { StateCard } from './ui/StateCard.tsx'
 import { TmdbCredit } from './ui/TmdbCredit.tsx'
-import type { SnapshotSource } from './snapshot/SnapshotButton.tsx'
+import type { SnapshotSource } from './snapshot/prepare.ts'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 

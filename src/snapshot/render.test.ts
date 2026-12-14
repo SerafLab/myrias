@@ -129,6 +129,17 @@ describe('renderSnapshot', () => {
     expect(toBlob).not.toHaveBeenCalled()
   })
 
+  test('cancelling while the JPEG is being encoded rejects with an AbortError', async () => {
+    const { canvas } = fakeCanvas()
+    const controller = new AbortController()
+    canvas.toBlob = (callback) => {
+      controller.abort()
+      callback(new Blob(['jpeg']))
+    }
+    const result = renderSnapshot(data, 0, size, { loader: fakeLoader(), createCanvas: () => canvas, signal: controller.signal })
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
   test('an already cancelled signal does no work', async () => {
     const loader = fakeLoader()
     const result = renderSnapshot(data, 0, size, { loader, signal: AbortSignal.abort() })

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { ShareButton } from '../share/ShareButton.tsx'
-import { SnapshotButton, type SnapshotSource } from '../snapshot/SnapshotButton.tsx'
+import type { SnapshotSource } from '../snapshot/prepare.ts'
+import { SnapshotButton } from '../snapshot/SnapshotButton.tsx'
 import { DRAWINGS, drawingById } from '../sketch/drawings.ts'
 import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
