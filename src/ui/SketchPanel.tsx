@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { ShareButton } from '../share/ShareButton.tsx'
 import { DRAWINGS, drawingById } from '../sketch/drawings.ts'
 import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
@@ -240,18 +241,21 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
       <header className="ph" onClick={narrow ? onToggle : undefined}>
         <span className="grab" aria-hidden="true" />
         <h2>Settings</h2>
-        <button
-          ref={toggleRef}
-          className="icon"
-          type="button"
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
-          onClick={narrow ? undefined : onToggle}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 6l6 6-6 6" />
-          </svg>
-        </button>
+        <div className="ph-actions">
+          <ShareButton settings={settings} />
+          <button
+            ref={toggleRef}
+            className="icon"
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
+            onClick={narrow ? undefined : onToggle}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
       </header>
 
       <form className="pbody" inert={collapsed} onSubmit={(event) => event.preventDefault()}>
