@@ -20,5 +20,6 @@ describe('viewerState', () => {
     expect(viewerState({ ...ready, failed: true })).toBe('error')
     expect(viewerState({ ...ready, hasMosaic: false, failed: true })).toBe('error')
     expect(viewerState({ ...ready, sceneFailed: true, failed: true })).toBe('no-webgl')
+    expect(viewerState({ ...ready, sceneFailed: true, sceneReady: false })).toBe('no-webgl')
   })
 })

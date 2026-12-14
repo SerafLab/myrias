@@ -144,10 +144,11 @@ input[type='range']::-moz-range-thumb {
   right: 96px;
 }
 
-/* Between the sheet breakpoint and ~1000 px the TMDB credit wraps to up to three lines. */
+/* Between the sheet breakpoint and ~1000 px the TMDB credit wraps to up to four lines (five with a
+   wider fallback font): keep the viewer above it. */
 @media (min-width: 721px) and (max-width: 1000px) {
   .viewer {
-    bottom: 84px;
+    bottom: 104px;
   }
 }
 
