@@ -77,11 +77,15 @@ The system SHALL let the user set the Mosaic width in Cells, from 40 up to a max
 - **THEN** the width is reduced to the 9:16 maximum
 
 ### Requirement: Default Sketch
-On first opening, the system SHALL show a ready Mosaic built from a default Sketch: a Corner gradient with four distinct colors and the Inscription «CINEMA».
+On first opening, the system SHALL show a ready Mosaic built from a default Sketch: a horizontal Linear gradient (Линейный градиент) from red on the left to blue on the right, and the Inscription «CINEMA».
 
 #### Scenario: First visit
 - **WHEN** the user opens the site for the first time
 - **THEN** a Mosaic of the default Sketch is displayed without any input from the user
+
+#### Scenario: Default gradient runs left to right
+- **WHEN** the user opens the site for the first time
+- **THEN** the leftmost column of Cells is red, the rightmost column is blue, and every Cell within one column has the same background color
 
 ### Requirement: Drawing over the background
 The system SHALL let the user put either the Inscription (Надпись) or a Drawing (Рисунок) over the background, not both. The Drawing SHALL be chosen from a fixed set: six shapes — heart, plus, star, circle, play and lightning — drawn in one solid color chosen by the user, and six film-themed emoji — movie camera, ticket, popcorn, clapper board, film projector and rainbow — drawn in their own colors. An emoji SHALL look the same on every device. Switching between the Inscription and the Drawing SHALL keep the text, typeface and color of the Inscription.

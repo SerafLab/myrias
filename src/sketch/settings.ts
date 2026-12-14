@@ -1,9 +1,17 @@
 import { DEFAULT_GRID_WIDTH } from './grid.ts'
-import type { Settings } from './types.ts'
+import type { Background, Settings } from './types.ts'
+
+/** Typed as a Linear gradient, so code that relies on the default kind stops compiling when it changes. */
+export const DEFAULT_BACKGROUND: Extract<Background, { kind: 'linear' }> = {
+  kind: 'linear',
+  from: '#c1121f',
+  to: '#1d3a8a',
+  angle: 90,
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   sketch: {
-    background: { kind: 'corner', colors: ['#c1121f', '#e07a1f', '#1d3a8a', '#0b6e6e'] },
+    background: DEFAULT_BACKGROUND,
     inscription: { text: 'CINEMA', color: '#ffffff', font: 'rubik' },
     drawing: { id: 'heart', color: '#ffffff' },
     layer: 'inscription',
