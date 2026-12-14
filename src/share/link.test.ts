@@ -122,6 +122,11 @@ describe('settingsFromSearch', () => {
     expect(settings.sketch.background).toEqual({ kind: 'corner', colors: DEFAULT_CORNER })
   })
 
+  test('bg wins over the presence of corner colors', () => {
+    expect(settingsFromSearch('bg=linear&c=000000,111111,222222,abcdef').sketch.background).toEqual(DEFAULT_BACKGROUND)
+    expect(settingsFromSearch('bg=corner').sketch.background).toEqual({ kind: 'corner', colors: DEFAULT_CORNER })
+  })
+
   test('corner colors without bg open a Corner gradient', () => {
     expect(settingsFromSearch('c=000000,111111,222222,abcdef').sketch.background).toEqual({
       kind: 'corner',
