@@ -91,7 +91,10 @@ export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
             transform: `translate(${tooltip.flipX ? 'calc(-100% - 12px)' : '12px'}, ${tooltip.flipY ? 'calc(-100% - 12px)' : '12px'})`,
           }}
         >
-          <img src={posterUrl(tooltip.poster, 'w92')} alt="" width={40} height={60} />
+          {/* CORS mode like the overview fetch: the TMDB CDN sends Access-Control-Allow-Origin only to
+              requests with an Origin and without Vary, so a plain <img> would cache a response the
+              overview's CORS fetch of the same URL then cannot use. */}
+          <img src={posterUrl(tooltip.poster, 'w92')} crossOrigin="anonymous" alt="" width={40} height={60} />
           <div>
             <strong>{tooltip.title}</strong>
             <span>{tooltip.year}</span>
