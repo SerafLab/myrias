@@ -80,3 +80,7 @@
 ## Visual check
 
 Во встроенном браузере: широкий экран и 375 px; кнопка «Поделиться» в заголовке развёрнутой и свёрнутой (узкий экран) панели; сообщение «Ссылка скопирована»; открытие Ссылки с Рисунком и Линейным градиентом — Мозаика и элементы управления совпадают со Ссылкой. Картинка `og.png` — просмотреть файл.
+
+## Note after english-interface
+
+`english-interface` was merged before this change, so the Link's interface text is English: the «Share» button, «Link copied», «Could not copy — copy the address from the address bar», the card's English title, description and image caption. The spec scenarios use English examples.

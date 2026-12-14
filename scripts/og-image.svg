@@ -35,5 +35,5 @@
     <rect x="49" y="49" width="35" height="35" rx="8" fill="#0b6e6e" />
   </g>
   <text x="86" y="400" fill="#fff" font-family="Helvetica, Arial, sans-serif" font-size="150" font-weight="700" letter-spacing="-4">Myrias</text>
-  <text x="90" y="470" fill="#f2f2f3" fill-opacity="0.85" font-family="Helvetica, Arial, sans-serif" font-size="44">Мозаика из постеров</text>
+  <text x="90" y="470" fill="#f2f2f3" fill-opacity="0.85" font-family="Helvetica, Arial, sans-serif" font-size="44">A mosaic of movie posters</text>
 </svg>

@@ -4,8 +4,8 @@ import type { Settings } from '../sketch/types.ts'
 import { settingsToSearch } from './link.ts'
 import { shareLink } from './share.ts'
 
-const COPIED = 'Ссылка скопирована'
-const FAILED = 'Не удалось скопировать — скопируйте адрес из строки браузера'
+const COPIED = 'Link copied'
+const FAILED = 'Could not copy — copy the address from the address bar'
 const COPIED_MS = 2000
 const FAILED_MS = 5000
 const ANNOUNCE_GAP_MS = 100
@@ -42,8 +42,8 @@ export function ShareButton({ settings }: { settings: Settings }) {
       <button
         className="icon"
         type="button"
-        aria-label="Поделиться"
-        title="Поделиться"
+        aria-label="Share"
+        title="Share"
         // On a narrow screen a click on the panel header toggles the panel.
         onClick={(event) => {
           event.stopPropagation()
