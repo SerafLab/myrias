@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { DRAWINGS } from '../sketch/drawings.ts'
 import { MAX_GRID_WIDTH, MIN_GRID_WIDTH } from '../sketch/grid.ts'
-import { DEFAULT_SETTINGS } from '../sketch/settings.ts'
-import type { Settings, Sketch } from '../sketch/types.ts'
+import { DEFAULT_BACKGROUND, DEFAULT_SETTINGS } from '../sketch/settings.ts'
+import type { CornerColors, Settings, Sketch } from '../sketch/types.ts'
 import { settingsFromSearch, settingsToSearch } from './link.ts'
 
 const withSketch = (patch: Partial<Sketch>, rest: Partial<Settings> = {}): Settings => ({
@@ -11,6 +11,9 @@ const withSketch = (patch: Partial<Sketch>, rest: Partial<Settings> = {}): Setti
   sketch: { ...DEFAULT_SETTINGS.sketch, ...patch },
 })
 const inscription = (patch: Partial<Sketch['inscription']>) => ({ ...DEFAULT_SETTINGS.sketch.inscription, ...patch })
+
+const { from, to } = DEFAULT_BACKGROUND
+const DEFAULT_CORNER: CornerColors = [from, to, to, from]
 
 const roundTrip = (settings: Settings) => settingsFromSearch(settingsToSearch(settings))
 
@@ -42,15 +45,14 @@ describe('settingsToSearch', () => {
     expect(settingsToSearch(settings)).toBe('')
   })
 
-  test('a Linear gradient always writes from, to and angle', () => {
-    const { from, to, angle } = { from: '#c1121f', to: '#0b6e6e', angle: 135 }
-    const settings = withSketch({ background: { kind: 'linear', from, to, angle } })
-    expect(settingsToSearch(settings)).toBe('bg=linear&from=c1121f&to=0b6e6e&angle=135')
+  test('a Linear gradient writes only the values that differ from the default', () => {
+    const settings = withSketch({ background: { kind: 'linear', from: '#c1121f', to: '#0b6e6e', angle: 135 } })
+    expect(settingsToSearch(settings)).toBe('to=0b6e6e&angle=135')
   })
 
   test('corner colors are written with plain commas', () => {
     const settings = withSketch({ background: { kind: 'corner', colors: ['#000000', '#111111', '#222222', '#abcdef'] } })
-    expect(settingsToSearch(settings)).toBe('c=000000,111111,222222,abcdef')
+    expect(settingsToSearch(settings)).toBe('bg=corner&c=000000,111111,222222,abcdef')
   })
 
   test('the format is written as 1x1', () => {
@@ -65,6 +67,7 @@ describe('settingsToSearch', () => {
 describe('round trip', () => {
   const cases: [string, Settings][] = [
     ['defaults', DEFAULT_SETTINGS],
+    ['Corner gradient with the fallback colors', withSketch({ background: { kind: 'corner', colors: DEFAULT_CORNER } })],
     [
       'Corner gradient',
       withSketch({ background: { kind: 'corner', colors: ['#000000', '#111111', '#222222', '#abcdef'] } }, { tint: 0 }),
@@ -116,13 +119,19 @@ describe('settingsFromSearch', () => {
     const settings = settingsFromSearch('font=comic&format=4x3&ink=red&c=1,2,3&text=Привет')
     expect(settings.sketch.inscription).toEqual(inscription({ text: 'Привет' }))
     expect(settings.format).toBe(DEFAULT_SETTINGS.format)
-    expect(settings.sketch.background).toEqual(DEFAULT_SETTINGS.sketch.background)
+    expect(settings.sketch.background).toEqual({ kind: 'corner', colors: DEFAULT_CORNER })
+  })
+
+  test('corner colors without bg open a Corner gradient', () => {
+    expect(settingsFromSearch('c=000000,111111,222222,abcdef').sketch.background).toEqual({
+      kind: 'corner',
+      colors: ['#000000', '#111111', '#222222', '#abcdef'],
+    })
   })
 
   test('one bad corner color falls back alone and keeps the other settings', () => {
     const settings = settingsFromSearch('c=zzzzzz,111111,222222,333333&tint=20')
-    const defaults = DEFAULT_SETTINGS.sketch.background as { colors: string[] }
-    expect(settings.sketch.background).toEqual({ kind: 'corner', colors: [defaults.colors[0], '#111111', '#222222', '#333333'] })
+    expect(settings.sketch.background).toEqual({ kind: 'corner', colors: [DEFAULT_CORNER[0], '#111111', '#222222', '#333333'] })
     expect(settings.tint).toBe(0.2)
   })
 

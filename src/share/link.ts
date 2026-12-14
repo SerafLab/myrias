@@ -2,14 +2,14 @@ import { z } from 'zod'
 import { DRAWINGS } from '../sketch/drawings.ts'
 import { FONTS } from '../sketch/fonts.ts'
 import { MAX_GRID_WIDTH, MIN_GRID_WIDTH } from '../sketch/grid.ts'
-import { DEFAULT_SETTINGS } from '../sketch/settings.ts'
+import { DEFAULT_BACKGROUND as DEFAULT_LINEAR, DEFAULT_SETTINGS } from '../sketch/settings.ts'
 import type { Background, CornerColors, DrawingId, FontId, FormatId, Settings } from '../sketch/types.ts'
 
 const FORMAT_PARAM: Record<FormatId, string> = { '16:9': '16x9', '1:1': '1x1', '9:16': '9x16' }
 const MAX_TINT_PERCENT = 50
 
-const DEFAULT_BACKGROUND = DEFAULT_SETTINGS.sketch.background as Extract<Background, { kind: 'corner' }>
-const DEFAULT_LINEAR = { from: DEFAULT_BACKGROUND.colors[0], to: DEFAULT_BACKGROUND.colors[3], angle: 135 }
+/** Corner colors a Link falls back on, as when the default Linear gradient is switched to a Corner gradient. */
+const DEFAULT_CORNER: CornerColors = [DEFAULT_LINEAR.from, DEFAULT_LINEAR.to, DEFAULT_LINEAR.to, DEFAULT_LINEAR.from]
 const DEFAULT_TINT_PERCENT = Math.round(DEFAULT_SETTINGS.tint * 100)
 
 const hex = (color: string) => color.slice(1)
@@ -36,7 +36,7 @@ const widthSchema = clampedInt(MIN_GRID_WIDTH, MAX_GRID_WIDTH)
 const tintSchema = clampedInt(0, MAX_TINT_PERCENT)
 /** Each corner falls back on its own: one bad color keeps the other three. */
 const cornerColors = (raw: string | null): CornerColors =>
-  DEFAULT_BACKGROUND.colors.map((fallback, index) =>
+  DEFAULT_CORNER.map((fallback, index) =>
     colorSchema.catch(fallback).parse(raw?.split(',')[index]),
   ) as CornerColors
 const formatSchema = z.enum(Object.values(FORMAT_PARAM) as [string, ...string[]])
@@ -51,12 +51,14 @@ export function settingsToSearch(settings: Settings): string {
   const search = new URLSearchParams()
 
   if (background.kind === 'linear') {
-    search.set('bg', 'linear')
-    search.set('from', hex(background.from))
-    search.set('to', hex(background.to))
-    search.set('angle', String(background.angle))
-  } else if (background.colors.some((color, index) => color !== DEFAULT_BACKGROUND.colors[index])) {
-    search.set('c', background.colors.map(hex).join(','))
+    if (background.from !== DEFAULT_LINEAR.from) search.set('from', hex(background.from))
+    if (background.to !== DEFAULT_LINEAR.to) search.set('to', hex(background.to))
+    if (background.angle !== DEFAULT_LINEAR.angle) search.set('angle', String(background.angle))
+  } else {
+    search.set('bg', 'corner')
+    if (background.colors.some((color, index) => color !== DEFAULT_CORNER[index])) {
+      search.set('c', background.colors.map(hex).join(','))
+    }
   }
 
   let ink: string
@@ -85,7 +87,8 @@ export function settingsFromSearch(query: string): Settings {
   const base = DEFAULT_SETTINGS
 
   const background: Background =
-    field(search, 'bg', bgSchema, 'corner') === 'linear'
+    // Corner colors without `bg` still mean a Corner gradient.
+    field(search, 'bg', bgSchema, search.has('c') ? 'corner' : 'linear') === 'linear'
       ? {
           kind: 'linear',
           from: field(search, 'from', colorSchema, DEFAULT_LINEAR.from),
