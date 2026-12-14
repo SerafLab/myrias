@@ -654,6 +654,161 @@ textarea {
   color: #fff;
 }
 
+.fontpick.drawpick {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.drawpick span {
+  height: 44px;
+}
+
+.drawpick svg,
+.drawpick img {
+  width: 24px;
+  height: 24px;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.ask,
+.later {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed rgb(255 255 255 / 0.2);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ask svg,
+.msg svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.later {
+  margin-top: 10px;
+  border: 0;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.ask:hover,
+.later:hover {
+  color: var(--text);
+}
+
+.ask[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.ask:focus-visible,
+.later:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.offer {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid rgb(255 196 0 / 0.22);
+  border-radius: 14px;
+  background: rgb(255 196 0 / 0.06);
+}
+
+.offer.calm {
+  border-color: var(--line);
+  background: var(--well);
+}
+
+.msg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: #ffd27a;
+}
+
+.offer.calm .msg {
+  color: var(--muted);
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip {
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--well);
+  color: inherit;
+  transition:
+    transform 0.15s,
+    border-color 0.2s;
+}
+
+.chip:hover {
+  transform: translateY(-2px);
+  border-color: rgb(255 255 255 / 0.35);
+}
+
+.chip .g {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 58px;
+  background: linear-gradient(to right, var(--c0), var(--c1));
+}
+
+.chip .g::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--c2), var(--c3));
+  mask-image: linear-gradient(transparent, #000);
+}
+
+.chip .g > * {
+  position: relative;
+  width: 30px;
+  height: 30px;
+}
+
+.chip small {
+  display: block;
+  padding: 6px 0 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.chip.best {
+  border-color: rgb(255 210 122 / 0.6);
+}
+
+.chip.best small {
+  color: #ffd27a;
+}
+
 .inkrow {
   display: flex;
   align-items: center;

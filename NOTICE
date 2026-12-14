@@ -2,3 +2,9 @@ Movie data in public/library/ and the poster images it references come from
 TMDB (https://www.themoviedb.org/) and are not covered by the MIT license in
 LICENSE; they are subject to TMDB's terms of use. This product uses the TMDB
 API but is not endorsed or certified by TMDB.
+
+The emoji drawings in src/assets/emoji/ are from Google Noto Emoji
+(https://github.com/googlefonts/noto-emoji, 2D/svg/) and are licensed under the
+Apache License, Version 2.0; a copy of the license is in src/assets/emoji/LICENSE.
+The files were modified: width="128" height="128" was added to the root <svg>
+element of each.

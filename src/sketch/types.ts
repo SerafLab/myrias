@@ -15,9 +15,22 @@ export interface Inscription {
   font: FontId
 }
 
+export type ShapeId = 'heart' | 'plus' | 'star' | 'circle' | 'play' | 'bolt'
+export type EmojiId = 'camera' | 'ticket' | 'popcorn' | 'clapper' | 'projector' | 'rainbow'
+export type DrawingId = ShapeId | EmojiId
+
+export interface Drawing {
+  id: DrawingId
+  /** Used by shapes only; an emoji keeps its own colors. */
+  color: string
+}
+
 export interface Sketch {
   background: Background
   inscription: Inscription
+  drawing: Drawing
+  /** What is put over the background: only one of the two at a time. */
+  layer: 'inscription' | 'drawing'
 }
 
 export interface Settings {
