@@ -48,6 +48,11 @@ describe('settingsToSearch', () => {
     expect(settingsToSearch(settings)).toBe('bg=linear&from=c1121f&to=0b6e6e&angle=135')
   })
 
+  test('corner colors are written with plain commas', () => {
+    const settings = withSketch({ background: { kind: 'corner', colors: ['#000000', '#111111', '#222222', '#abcdef'] } })
+    expect(settingsToSearch(settings)).toBe('c=000000,111111,222222,abcdef')
+  })
+
   test('the format is written as 1x1', () => {
     expect(settingsToSearch({ ...DEFAULT_SETTINGS, format: '1:1' })).toBe('format=1x1')
   })
@@ -69,7 +74,7 @@ describe('round trip', () => {
       withSketch(
         {
           background: { kind: 'linear', from: '#010203', to: '#a0b0c0', angle: 270 },
-          inscription: inscription({ text: 'С ДР & «мама»', font: 'oswald', color: '#ff0000' }),
+          inscription: inscription({ text: 'С ДР, & «мама»', font: 'oswald', color: '#ff0000' }),
         },
         { format: '9:16', width: 100, tint: 0.5 },
       ),
@@ -114,8 +119,11 @@ describe('settingsFromSearch', () => {
     expect(settings.sketch.background).toEqual(DEFAULT_SETTINGS.sketch.background)
   })
 
-  test('one bad corner color does not drop the other settings', () => {
-    expect(settingsFromSearch('c=zzzzzz,111111,222222,333333&tint=20').tint).toBe(0.2)
+  test('one bad corner color falls back alone and keeps the other settings', () => {
+    const settings = settingsFromSearch('c=zzzzzz,111111,222222,333333&tint=20')
+    const defaults = DEFAULT_SETTINGS.sketch.background as { colors: string[] }
+    expect(settings.sketch.background).toEqual({ kind: 'corner', colors: [defaults.colors[0], '#111111', '#222222', '#333333'] })
+    expect(settings.tint).toBe(0.2)
   })
 
   test('numbers are rounded and clamped', () => {

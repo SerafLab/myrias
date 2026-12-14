@@ -34,10 +34,11 @@ const clampedInt = (min: number, max: number) =>
 const angleSchema = clampedInt(0, 359)
 const widthSchema = clampedInt(MIN_GRID_WIDTH, MAX_GRID_WIDTH)
 const tintSchema = clampedInt(0, MAX_TINT_PERCENT)
-const cornerSchema = z
-  .string()
-  .transform((value) => value.split(','))
-  .pipe(z.tuple([colorSchema, colorSchema, colorSchema, colorSchema]))
+/** Each corner falls back on its own: one bad color keeps the other three. */
+const cornerColors = (raw: string | null): CornerColors =>
+  DEFAULT_BACKGROUND.colors.map((fallback, index) =>
+    colorSchema.catch(fallback).parse(raw?.split(',')[index]),
+  ) as CornerColors
 const formatSchema = z.enum(Object.values(FORMAT_PARAM) as [string, ...string[]])
 const fontSchema = z.enum(FONTS.map((font) => font.id) as [FontId, ...FontId[]])
 const drawingSchema = z.enum(DRAWINGS.map((drawing) => drawing.id) as [DrawingId, ...DrawingId[]])
@@ -74,7 +75,8 @@ export function settingsToSearch(settings: Settings): string {
   if (width !== DEFAULT_SETTINGS.width) search.set('w', String(width))
   const tintPercent = Math.round(tint * 100)
   if (tintPercent !== DEFAULT_TINT_PERCENT) search.set('tint', String(tintPercent))
-  return search.toString()
+  // Commas are valid in a query; keeping them unescaped keeps the corner colors readable.
+  return search.toString().replaceAll('%2C', ',')
 }
 
 /** Settings of a Link query. Never throws: every bad value falls back to its default. */
@@ -90,7 +92,7 @@ export function settingsFromSearch(query: string): Settings {
           to: field(search, 'to', colorSchema, DEFAULT_LINEAR.to),
           angle: field(search, 'angle', angleSchema, DEFAULT_LINEAR.angle),
         }
-      : { kind: 'corner', colors: field(search, 'c', cornerSchema, DEFAULT_BACKGROUND.colors) as CornerColors }
+      : { kind: 'corner', colors: cornerColors(search.get('c')) }
 
   const ink = field(search, 'ink', colorSchema, '#ffffff')
   let sketch: Settings['sketch']

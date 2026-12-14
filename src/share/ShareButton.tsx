@@ -8,6 +8,7 @@ const COPIED = 'Ссылка скопирована'
 const FAILED = 'Не удалось скопировать — скопируйте адрес из строки браузера'
 const COPIED_MS = 2000
 const FAILED_MS = 5000
+const ANNOUNCE_GAP_MS = 100
 
 /** Link of the settings built here, not read from the address bar, which updates with a delay. */
 function linkOf(settings: Settings): string {
@@ -21,9 +22,13 @@ export function ShareButton({ settings }: { settings: Settings }) {
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const announce = (text: string, ms: number) => {
+    // Clear first, so a repeated press is announced again by screen readers.
     clearTimeout(timer.current)
-    setMessage(text)
-    timer.current = window.setTimeout(() => setMessage(''), ms)
+    setMessage('')
+    timer.current = window.setTimeout(() => {
+      setMessage(text)
+      timer.current = window.setTimeout(() => setMessage(''), ms)
+    }, ANNOUNCE_GAP_MS)
   }
 
   const share = async () => {

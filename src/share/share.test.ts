@@ -34,6 +34,13 @@ describe('shareLink', () => {
     expect(share).not.toHaveBeenCalled()
   })
 
+  test('a refused share menu falls back to copying', async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    stub({ coarse: true, share: () => Promise.reject(new DOMException('', 'NotAllowedError')), writeText })
+    expect(await shareLink(URL_)).toBe('copied')
+    expect(writeText).toHaveBeenCalledWith(URL_)
+  })
+
   test('a touch device without the share menu copies', async () => {
     stub({ coarse: true, writeText: () => Promise.resolve() })
     expect(await shareLink(URL_)).toBe('copied')

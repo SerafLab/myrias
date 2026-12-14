@@ -11,7 +11,7 @@ export async function shareLink(url: string): Promise<ShareResult> {
       return 'shared'
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled'
-      return 'failed'
+      // The menu exists but refused (e.g. an in-app browser): copying may still work.
     }
   }
   try {
