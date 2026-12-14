@@ -1,11 +1,11 @@
 # Myrias
 
-[![CI](https://github.com/SerafLab/poster-mosaic/actions/workflows/ci.yml/badge.svg)](https://github.com/SerafLab/poster-mosaic/actions/workflows/ci.yml)
-[![Deploy](https://github.com/SerafLab/poster-mosaic/actions/workflows/pages.yml/badge.svg)](https://github.com/SerafLab/poster-mosaic/actions/workflows/pages.yml)
+[![CI](https://github.com/SerafLab/myrias/actions/workflows/ci.yml/badge.svg)](https://github.com/SerafLab/myrias/actions/workflows/ci.yml)
+[![Deploy](https://github.com/SerafLab/myrias/actions/workflows/pages.yml/badge.svg)](https://github.com/SerafLab/myrias/actions/workflows/pages.yml)
 
 *Myrias* (Greek μυριάς, "ten thousand") turns a gradient and a line of text into a mosaic of up to 10,000 movie posters: from afar you see the picture, up close every cell is a real film.
 
-**Live demo: https://seraflab.github.io/poster-mosaic/** (interface in Russian) · [Русская версия](README.ru.md)
+**Live demo: https://seraflab.github.io/myrias/** (interface in Russian) · [Русская версия](README.ru.md)
 
 ![A mosaic spelling "КИНО" over a four-corner gradient, built from movie posters](docs/screenshot.jpg)
 

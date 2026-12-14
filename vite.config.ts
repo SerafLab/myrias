@@ -1,8 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-// GitHub Pages serves the site from /poster-mosaic/.
+// GitHub Pages serves the site from /myrias/.
 export default defineConfig({
-  base: '/poster-mosaic/',
+  base: '/myrias/',
   plugins: [react()],
 })
