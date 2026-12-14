@@ -57,7 +57,7 @@ async function renderInscription(inscription: Inscription, cols: number, rows: n
   const scale = inscriptionScale(inkWidth, inkHeight, width, height)
 
   ctx.font = fontSpec(REFERENCE_SIZE * scale)
-  ctx.fillStyle = inscription.color
+  ctx.fillStyle = '#fff'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   const firstBaseline = (height - inkHeight * scale) / 2 + ascent * scale
@@ -66,7 +66,7 @@ async function renderInscription(inscription: Inscription, cols: number, rows: n
   })
 
   const overlay = ctx.getImageData(0, 0, width, height).data
-  // Canvas stores premultiplied colors: restore the exact Inscription color on antialiased edges.
+  // Draw in white so the antialiasing alpha never depends on the color, then restore the exact color.
   const [r, g, b] = parseColor(inscription.color).map((v) => Math.round(v * 255))
   for (let p = 0; p < overlay.length; p += 4) {
     if (overlay[p + 3]! > 0) {

@@ -41,7 +41,7 @@ interface Sketch { background; inscription; drawing: Drawing; layer: 'inscriptio
 - Фигуры — пути SVG в поле 100×100 (из прототипа), рисуются через `Path2D` цветом `drawing.color`.
 - Эмодзи — SVG Noto Emoji из `2D/svg/` репозитория `googlefonts/noto-emoji` (Apache 2.0): `emoji_u1f3a5` (камера), `emoji_u1f39f` (билет), `emoji_u1f37f` (попкорн), `emoji_u1f3ac` (хлопушка), `emoji_u1f4fd` (проектор), `emoji_u1f308` (радуга). Файлы лежат в `src/assets/emoji/`, импортируются как URL (Vite). Цвет `drawing.color` к ним не применяется. В `NOTICE` — источник и лицензия.
 
-Альтернатива — системный шрифт эмодзи. Отвергнута пользователем: Мозаика различается между Apple, Google и Microsoft, что нарушает «Deterministic assembly».
+Альтернатива — системный шрифт эмодзи. Отвергнута пользователем: сам Рисунок различается между Apple, Google и Microsoft. Встроенный SVG не зависит от шрифтов устройства (растеризация холста в разных браузерах всё же может чуть отличаться, поэтому одинаковость Постеров в Клетках не обещается).
 
 ### 3. Цветной слой поверх фона
 
@@ -76,7 +76,7 @@ interface Sketch { background; inscription; drawing: Drawing; layer: 'inscriptio
 
 - Светлых Постеров в Библиотеке мало → на светлом фоне Мозаика пестрее. Подбор не исключает светлый вариант, но сортировка по контрасту часто ставит тёмный первым.
 - SVG билета и хлопушки по 55 КБ → в сборке около 135 КБ ресурсов, грузятся только при выборе Рисунка (`import.meta.glob` с `query: '?url'` или явные импорты URL).
-- `img.decode()` для SVG без размеров на холсте → у файлов Noto есть `viewBox` и `width/height`; проверить в Safari, Chrome и Firefox по возможности.
+- `img.decode()` для SVG без размеров на холсте → в файлы Noto добавлены `width="128" height="128"` (есть и `viewBox`); проверить в Safari, Chrome и Firefox по возможности.
 
 ## Visual check
 

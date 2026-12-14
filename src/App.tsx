@@ -127,7 +127,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
           const ratio = FORMAT_RATIO[format]
           const colors = cellColors(sketch, cols, rows, ratio, overlay)
           if (overlay && sketch.layer === 'drawing') {
-            drawingAnalysis = analyzeDrawing(overlay, sketch.background, cols, rows, ratio)
+            drawingAnalysis = analyzeDrawing(overlay, sketch.background, cols, rows, ratio, assemblyKey(settingsRef.current))
           }
           const assignment = await client.assemble(colors)
           if (cancelled || !assignment) return
@@ -191,7 +191,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
       />
       <SketchPanel
         settings={settings}
-        analysis={analysis}
+        analysis={analysis?.key === key ? analysis : null}
         maxWidth={maxGridWidth(settings.format, posters.length)}
         collapsed={collapsed}
         narrow={narrow}

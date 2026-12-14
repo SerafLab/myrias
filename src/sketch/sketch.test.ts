@@ -141,6 +141,19 @@ describe('cellColors with an overlay', () => {
     expect([r, g, b]).toEqual([0.5, 0, 0.5])
   })
 
+  test('an emoji-like multi-color overlay keeps its per-Cell colors whatever the shape color is', () => {
+    const overlay: Overlay = new Uint8ClampedArray(overlayW * overlayH * 4)
+    // First Cell fully red, second Cell fully blue.
+    for (let y = 0; y < overlayH; y++) {
+      for (let x = 0; x < overlayW; x++) overlay.set(x < MASK_CELL_W ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * overlayW + x) * 4)
+    }
+    const other = (color: string): Sketch => ({ ...sketch, layer: 'drawing', drawing: { id: 'camera', color } })
+    const a = cellColors(other('#00ff00'), cols, rows, 2 / 3, overlay)
+    const b = cellColors(other('#ffffff'), cols, rows, 2 / 3, overlay)
+    expect([...a]).toEqual([1, 0, 0, 0, 0, 1])
+    expect([...b]).toEqual([...a])
+  })
+
   test('an empty overlay or no overlay leaves the pure background', () => {
     const empty = cellColors(sketch, cols, rows, 2 / 3, new Uint8ClampedArray(overlayW * overlayH * 4))
     const none = cellColors(sketch, cols, rows, 2 / 3, null)

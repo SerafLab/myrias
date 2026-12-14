@@ -15,9 +15,9 @@ The system SHALL let the user put either the Inscription (Надпись) or a D
 - **WHEN** the user types «ПРИВЕТ», switches to the Drawing and back to the Inscription
 - **THEN** the Inscription is «ПРИВЕТ» in the same typeface and color
 
-#### Scenario: Same Mosaic on another device
-- **WHEN** the same Sketch with the clapper board emoji is assembled on macOS and on Android
-- **THEN** both Mosaics hold the same Poster in every Cell
+#### Scenario: Emoji does not depend on the device
+- **WHEN** the clapper board emoji is chosen on a device with no emoji font or a different system emoji set
+- **THEN** the Drawing looks the same, because the emoji is a picture bundled with the site rather than a system glyph
 
 ### Requirement: Drawing fits the Mosaic automatically
 The system SHALL size the Drawing by its visible outline so that it fills most of the Mosaic width or height, whichever limits it first, with a margin on every side, and SHALL center the visible outline vertically and horizontally.

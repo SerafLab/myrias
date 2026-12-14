@@ -1,14 +1,14 @@
-import { useId, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { DRAWINGS, drawingById } from '../sketch/drawings.ts'
 import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
-import { LOW_VISIBILITY, suggestBackgrounds, type DrawingAnalysis } from '../sketch/suggest.ts'
+import { LOW_VISIBILITY, type DrawingAnalysis } from '../sketch/suggest.ts'
 import type { Background, CornerColors, Drawing, DrawingId, FontId, FormatId, Settings, Sketch } from '../sketch/types.ts'
 import { linearPickerPositions } from './gradient-pickers.ts'
 
 interface Props {
   settings: Settings
-  /** Visibility of the current Drawing after the last assembly; null for the Inscription. */
+  /** Analysis of the Drawing in the current Sketch; null for the Inscription or until it is assembled. */
   analysis: DrawingAnalysis | null
   maxWidth: number
   collapsed: boolean
@@ -95,7 +95,8 @@ const ICON_PROPS = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
 
 interface OffersProps {
   drawing: Drawing
-  analysis: DrawingAnalysis
+  /** Null while the current Sketch is being assembled. */
+  analysis: DrawingAnalysis | null
   open: boolean
   dismissed: boolean
   onOpen: () => void
@@ -104,20 +105,46 @@ interface OffersProps {
   onPick: (colors: CornerColors) => void
 }
 
-/** Three backgrounds the Drawing stands out on: shown by itself when the Drawing blends in. */
+const SPARK = 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6'
+
+/** Backgrounds the Drawing stands out on: shown by themselves when the Drawing blends in. */
 function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose, onDismiss, onPick }: OffersProps) {
-  const low = analysis.visibility < LOW_VISIBILITY && !dismissed
-  if (!low && !open) {
+  const askRef = useRef<HTMLButtonElement>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  const focusNext = useRef<'ask' | 'chip' | null>(null)
+  // The control that was pressed disappears: hand focus to its successor once it is rendered.
+  useEffect(() => {
+    if (focusNext.current === 'ask') askRef.current?.focus()
+    else if (focusNext.current === 'chip') chipsRef.current?.querySelector('button')?.focus()
+    focusNext.current = null
+  })
+
+  const offers = analysis?.offers ?? []
+  const low = analysis !== null && analysis.visibility < LOW_VISIBILITY && !dismissed
+  if (offers.length === 0 || (!low && !open)) {
     return (
-      <button type="button" className="ask" onClick={onOpen}>
+      <button
+        ref={askRef}
+        type="button"
+        className="ask"
+        aria-disabled={offers.length === 0}
+        onClick={() => {
+          if (offers.length === 0) return
+          focusNext.current = 'chip'
+          onOpen()
+        }}
+      >
         <svg {...ICON_PROPS}>
-          <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
+          <path d={SPARK} />
         </svg>
         Подобрать фон под рисунок
       </button>
     )
   }
-  const color = drawingById(drawing.id).kind === 'shape' ? drawing.color : analysis.color
+  const close = (action: () => void) => () => {
+    focusNext.current = 'ask'
+    action()
+  }
   return (
     <div className={low ? 'offer' : 'offer calm'} role={low ? 'alert' : 'group'}>
       <p className="msg">
@@ -128,25 +155,25 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
           </svg>
         ) : (
           <svg {...ICON_PROPS}>
-            <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" />
+            <path d={SPARK} />
           </svg>
         )}
         {low ? 'Рисунок сливается с фоном. Попробуйте один из этих:' : 'Фоны, на которых рисунок будет виден:'}
       </p>
-      <div className="chips">
-        {suggestBackgrounds(color).map((offer, index) => (
+      <div className="chips" ref={chipsRef}>
+        {offers.map((offer, index) => (
           <button
             key={offer.name}
             type="button"
             className={index === 0 ? 'chip best' : 'chip'}
             aria-label={`Фон: ${offer.name}${index === 0 ? ', лучший' : ''}`}
-            onClick={() => onPick(offer.colors)}
+            onClick={close(() => onPick(offer.colors))}
           >
             <span
               className="g"
               style={{ '--c0': offer.colors[0], '--c1': offer.colors[1], '--c2': offer.colors[2], '--c3': offer.colors[3] } as CSSProperties}
             >
-              <DrawingIcon id={drawing.id} color={drawing.color} />
+              <DrawingIcon id={drawing.id} color={drawingById(drawing.id).kind === 'shape' ? drawing.color : 'currentColor'} />
             </span>
             <small>
               {offer.name}
@@ -155,7 +182,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
           </button>
         ))}
       </div>
-      <button type="button" className="later" onClick={low ? onDismiss : onClose}>
+      <button type="button" className="later" onClick={close(low ? onDismiss : onClose)}>
         {low ? 'Оставить как есть' : 'Скрыть'}
       </button>
     </div>
@@ -381,7 +408,7 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
                       }}
                     />
                     <span>
-                      <DrawingIcon id={option.id} color={drawing.color} />
+                      <DrawingIcon id={option.id} color="currentColor" />
                     </span>
                   </label>
                 ))}
@@ -394,21 +421,22 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
               ) : (
                 <p className="hint">Эмодзи собирается в своих цветах</p>
               )}
-              {analysis && (
-                <BackgroundOffers
-                  drawing={drawing}
-                  analysis={analysis}
-                  open={open}
-                  dismissed={dismissed === drawing.id}
-                  onOpen={() => setOpen(true)}
-                  onClose={() => setOpen(false)}
-                  onDismiss={() => setDismissed(drawing.id)}
-                  onPick={(colors) => {
-                    setOpen(false)
-                    setBackground({ kind: 'corner', colors })
-                  }}
-                />
-              )}
+              <BackgroundOffers
+                drawing={drawing}
+                analysis={analysis}
+                open={open}
+                dismissed={dismissed === drawing.id}
+                onOpen={() => setOpen(true)}
+                onClose={() => setOpen(false)}
+                onDismiss={() => {
+                  setOpen(false)
+                  setDismissed(drawing.id)
+                }}
+                onPick={(colors) => {
+                  setOpen(false)
+                  setBackground({ kind: 'corner', colors })
+                }}
+              />
             </>
           )}
         </section>
