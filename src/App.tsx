@@ -127,6 +127,8 @@ function Workspace({ posters }: { posters: Poster[] }) {
           const ratio = FORMAT_RATIO[format]
           const colors = cellColors(sketch, cols, rows, ratio, overlay)
           const assembled = client.assemble(colors)
+          // Awaited below; this only keeps a rejection from going unhandled if the analysis throws first.
+          assembled.catch(() => {})
           // Measured while the Worker assembles, so it does not delay the Mosaic.
           if (overlay && sketch.layer === 'drawing') {
             drawingAnalysis = analyzeDrawing(overlay, sketch.background, cols, rows, ratio, assemblyKey(settingsRef.current))
