@@ -1,0 +1,4 @@
+Movie data in public/library/ and the poster images it references come from
+TMDB (https://www.themoviedb.org/) and are not covered by the MIT license in
+LICENSE; they are subject to TMDB's terms of use. This product uses the TMDB
+API but is not endorsed or certified by TMDB.
