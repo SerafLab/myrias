@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import tmdbLogo from './assets/tmdb-logo.svg'
 import { createAssemblyClient, createAssemblyWorker, type AssemblyClient } from './assembly/client.ts'
 import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
@@ -36,6 +37,14 @@ export default function App() {
         </p>
       )}
       {library?.ok === true && <Workspace posters={library.library.posters} />}
+      <footer className="attribution">
+        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
+          <img src={tmdbLogo} alt="TMDB" />
+        </a>
+        <p>
+          Данные о фильмах и постеры — TMDB. Продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.
+        </p>
+      </footer>
     </main>
   )
 }

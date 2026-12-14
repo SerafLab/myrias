@@ -1,21 +1,21 @@
 import { Application, Container, Sprite, Texture } from 'pixi.js'
 import { Viewport } from 'pixi-viewport'
 import type { Poster } from '../library/schema.ts'
-import { drawTestPoster } from '../library/test-poster.ts'
 import {
   CELL_H,
   CELL_W,
-  DETAIL_H,
-  DETAIL_W,
   OVERVIEW_H,
   OVERVIEW_W,
   cellAt,
-  detailActive,
+  detailLevel,
+  nearestFirst,
   visibleCells,
   worldSize,
   zoomLimits,
+  type DetailLevel,
 } from './geometry.ts'
 import { Lru } from './lru.ts'
+import { PosterImageQueue, posterUrl, type PosterSize } from './poster-images.ts'
 
 export interface MosaicData {
   cols: number
@@ -38,15 +38,20 @@ export interface TooltipState {
   flipY: boolean
 }
 
-/** Live detail textures at most: bounds GPU memory (~200 KB each) on any screen size. */
-const DETAIL_CACHE = 300
-/**
- * Detail level only while this many Cells are visible, so they all fit in the cache with room
- * left for small pans. On large screens detail therefore starts at a closer zoom than 48 px.
- */
-const DETAIL_MAX_VISIBLE = 240
-/** Detail textures drawn per frame, so zooming in does not freeze the page. */
-const DETAIL_PER_FRAME = 60
+/** Image size and live texture limit per level: bounds GPU memory on any screen size. */
+const LEVELS: Record<Exclude<DetailLevel, 'overview'>, { size: PosterSize; width: number; height: number; cache: number }> =
+  {
+    detail: { size: 'w185', width: 185, height: 278, cache: 300 }, // ~200 KB each, ~60 MB
+    closeup: { size: 'w342', width: 342, height: 513, cache: 80 }, // ~700 KB each, ~56 MB
+  }
+/** The overview canvas is uploaded to the GPU at most this often while Poster images arrive. */
+const OVERVIEW_UPLOAD_MS = 250
+
+function destroyTexture(texture: Texture): void {
+  const resource: unknown = texture.source.resource
+  texture.destroy(true)
+  if (resource instanceof ImageBitmap) resource.close()
+}
 
 function createCanvas(width: number, height: number): HTMLCanvasElement {
   return Object.assign(document.createElement('canvas'), { width, height })
@@ -59,16 +64,27 @@ export class MosaicScene {
   private readonly detailLayer = new Container()
   private readonly tintSprite = new Sprite()
   private readonly sprites = new Map<number, Sprite>()
-  private readonly cache = new Lru<Texture>(DETAIL_CACHE, (texture) => texture.destroy(true))
+  /** Detail and close-up textures by Cell, for the current Mosaic. */
+  private readonly caches = {
+    detail: new Lru<Texture>(LEVELS.detail.cache, destroyTexture),
+    closeup: new Lru<Texture>(LEVELS.closeup.cache, destroyTexture),
+  }
+  /** Cells whose detail or close-up image is queued or loading. */
+  private readonly pending = { detail: new Set<number>(), closeup: new Set<number>() }
+  private readonly overviewQueue = new PosterImageQueue(48)
+  private readonly detailQueue = new PosterImageQueue(8)
+  /** Overview-sized Poster images by Poster id, for the whole session. */
+  private readonly thumbnails = new Map<number, ImageBitmap>()
+  private overviewUpload = 0
   private readonly observer: ResizeObserver
   private readonly abort = new AbortController()
   private data: MosaicData | null = null
   private limits = { min: 1, max: 1 }
-  private detailKey = ''
-  private frame = 0
+  private level: DetailLevel = 'overview'
+  private visible = new Set<number>()
   private destroyed = false
   private tint = 0
-  private lastLoggedTextures = -1
+  private lastLoggedTextures = ''
 
   private readonly container: HTMLElement
   private readonly onTooltip: (tooltip: TooltipState | null) => void
@@ -165,6 +181,7 @@ export class MosaicScene {
     this.onTooltip(null)
 
     this.clearDetail()
+    this.overviewQueue.cancel()
     this.replaceTexture(this.overview, this.drawOverview(data))
     this.replaceTexture(this.tintSprite, this.drawTint(data), 'nearest')
     this.applyTint()
@@ -212,16 +229,57 @@ export class MosaicScene {
     if (old !== Texture.EMPTY) old.destroy(true)
   }
 
-  /** One composite texture: every Cell drawn as its Poster at 16x24 px, without text. */
+  /**
+   * One composite texture with every Cell at 16x24 px: filled with its Poster color at once, then
+   * the Poster images are drawn in as they load, from the center of the Mosaic to the edges.
+   */
   private drawOverview(data: MosaicData): Texture {
     const canvas = createCanvas(data.cols * OVERVIEW_W, data.rows * OVERVIEW_H)
     const ctx = canvas.getContext('2d')!
+    const texture = Texture.from(canvas)
+    const at = (cell: number) => [(cell % data.cols) * OVERVIEW_W, Math.floor(cell / data.cols) * OVERVIEW_H] as const
     data.posters.forEach((poster, cell) => {
-      const i = cell % data.cols
-      const j = Math.floor(cell / data.cols)
-      drawTestPoster(ctx, i * OVERVIEW_W, j * OVERVIEW_H, OVERVIEW_W, OVERVIEW_H, poster, false)
+      ctx.fillStyle = poster.color
+      ctx.fillRect(...at(cell), OVERVIEW_W, OVERVIEW_H)
     })
-    return Texture.from(canvas)
+
+    const cells = data.posters.map((_, cell) => cell)
+    const world = worldSize(data.cols, data.rows)
+    const loads: Promise<void>[] = []
+    let loaded = 0
+    for (const cell of nearestFirst(cells, data.cols, world.width / 2, world.height / 2)) {
+      const poster = data.posters[cell]!
+      const cached = this.thumbnails.get(poster.id)
+      if (cached) {
+        ctx.drawImage(cached, ...at(cell), OVERVIEW_W, OVERVIEW_H)
+        continue
+      }
+      const load = this.overviewQueue.load(posterUrl(poster.poster, 'w92'), OVERVIEW_W, OVERVIEW_H, (bitmap) => {
+        this.thumbnails.set(poster.id, bitmap)
+        ctx.drawImage(bitmap, ...at(cell), OVERVIEW_W, OVERVIEW_H)
+        loaded++
+        this.scheduleOverviewUpload()
+      })
+      loads.push(load)
+    }
+    if (import.meta.env.DEV) {
+      const start = performance.now()
+      void Promise.all(loads).then(() => {
+        if (this.data !== data) return
+        const ms = Math.round(performance.now() - start)
+        console.debug(`[mosaic] overview filled: ${ms} ms, ${loaded}/${loads.length} images loaded, ${cells.length - loads.length} from the session cache`)
+      })
+    }
+    return texture
+  }
+
+  /** Uploads the current overview canvas to the GPU at most once per `OVERVIEW_UPLOAD_MS`. */
+  private scheduleOverviewUpload(): void {
+    if (this.overviewUpload) return
+    this.overviewUpload = window.setTimeout(() => {
+      this.overviewUpload = 0
+      if (!this.destroyed) this.overview.texture.source.update()
+    }, OVERVIEW_UPLOAD_MS)
   }
 
   /** One pixel per Cell with its target color; stretched with nearest filtering it is the Tint layer. */
@@ -239,97 +297,108 @@ export class MosaicScene {
     return Texture.from(canvas)
   }
 
-  private drawDetail(poster: Poster): Texture {
-    const canvas = createCanvas(DETAIL_W, DETAIL_H)
-    drawTestPoster(canvas.getContext('2d')!, 0, 0, DETAIL_W, DETAIL_H, poster, true)
-    return Texture.from(canvas)
-  }
-
   private clearDetail(): void {
+    this.detailQueue.cancel()
     for (const sprite of this.sprites.values()) sprite.destroy()
     this.sprites.clear()
-    this.cache.clear()
-    this.detailKey = ''
-    cancelAnimationFrame(this.frame)
+    for (const level of ['detail', 'closeup'] as const) {
+      this.caches[level].clear()
+      this.pending[level].clear()
+    }
+    this.visible = new Set()
+    this.level = 'overview'
     this.logTextures()
   }
 
-  /** Detail level: Posters of visible Cells at full resolution once a Cell is wide enough on screen. */
+  /**
+   * Detail level: Posters of visible Cells as `w185` images once a Cell is wide enough on screen,
+   * and as `w342` close up. While an image loads, the overview or the `w185` image stays visible.
+   */
   private updateDetail(): void {
     const data = this.data
     if (!data || this.destroyed) return
     const bounds = this.viewport.getVisibleBounds()
     const range = visibleCells(bounds.left, bounds.top, bounds.right, bounds.bottom, data.cols, data.rows)
-    const visible = range ? (range.i1 - range.i0 + 1) * (range.j1 - range.j0 + 1) : 0
-    if (!detailActive(this.viewport.scale.x) || visible > DETAIL_MAX_VISIBLE) {
-      if (this.sprites.size > 0) {
-        for (const sprite of this.sprites.values()) sprite.destroy()
-        this.sprites.clear()
-      }
-      this.detailKey = ''
-      return
-    }
+    const count = range ? (range.i1 - range.i0 + 1) * (range.j1 - range.j0 + 1) : 0
+    const level = detailLevel(CELL_W * this.viewport.scale.x, window.devicePixelRatio || 1, count)
 
-    const key = range ? `${range.i0},${range.i1},${range.j0},${range.j1}` : 'none'
-    if (key === this.detailKey) return
-    this.detailKey = key
-
-    const wanted: number[] = []
-    if (range) {
+    const visible: number[] = []
+    if (range && level !== 'overview') {
       for (let j = range.j0; j <= range.j1; j++) {
-        for (let i = range.i0; i <= range.i1; i++) wanted.push(j * data.cols + i)
+        for (let i = range.i0; i <= range.i1; i++) visible.push(j * data.cols + i)
       }
     }
-    const wantedSet = new Set(wanted)
+    this.level = level
+    this.visible = new Set(visible)
     for (const [cell, sprite] of this.sprites) {
-      if (!wantedSet.has(cell)) {
+      if (!this.visible.has(cell)) {
         sprite.destroy()
         this.sprites.delete(cell)
       }
     }
-
-    // Touch the visible textures so they are the most recently used and never evicted.
-    for (const cell of wanted) this.cache.get(cell)
+    if (level === 'overview') return
 
     const centerX = (bounds.left + bounds.right) / 2
     const centerY = (bounds.top + bounds.bottom) / 2
-    const missing = wanted
-      .filter((cell) => !this.sprites.has(cell))
-      .sort((a, b) => this.distance(a, centerX, centerY, data.cols) - this.distance(b, centerX, centerY, data.cols))
+    for (const cell of nearestFirst(visible, data.cols, centerX, centerY)) {
+      // Touching the visible textures keeps them the most recently used, so they are never evicted.
+      const texture = this.caches[level].get(cell)
+      this.showDetail(cell, texture ?? this.caches.detail.get(cell))
+      if (!texture && !this.pending[level].has(cell)) this.requestDetail(data, cell, level)
+    }
+    this.logTextures()
+  }
 
-    for (const cell of missing.slice(0, DETAIL_PER_FRAME)) {
-      let texture = this.cache.get(cell)
-      if (!texture) {
-        texture = this.drawDetail(data.posters[cell]!)
-        this.cache.set(cell, texture)
-      }
-      const sprite = new Sprite(texture)
-      sprite.position.set((cell % data.cols) * CELL_W, Math.floor(cell / data.cols) * CELL_H)
-      sprite.width = CELL_W
-      sprite.height = CELL_H
+  private requestDetail(data: MosaicData, cell: number, level: 'detail' | 'closeup'): void {
+    const { size, width, height } = LEVELS[level]
+    this.pending[level].add(cell)
+    const wanted = () => this.data === data && this.level === level && this.visible.has(cell)
+    void this.detailQueue
+      .load(
+        posterUrl(data.posters[cell]!.poster, size),
+        width,
+        height,
+        (bitmap) => {
+          // Cache only images of the level on screen: a cache then evicts only textures that are
+          // not shown, because the visible Cells always fit in it and are the most recently used.
+          if (!wanted()) {
+            bitmap.close()
+            return
+          }
+          const texture = Texture.from(bitmap)
+          this.caches[level].set(cell, texture)
+          this.showDetail(cell, texture)
+          this.logTextures()
+        },
+        wanted,
+      )
+      .finally(() => {
+        if (this.data === data) this.pending[level].delete(cell)
+      })
+  }
+
+  /** Shows `texture` over the overview in `cell`; without a texture the overview shows through. */
+  private showDetail(cell: number, texture: Texture | undefined): void {
+    if (!texture || !this.data) return
+    let sprite = this.sprites.get(cell)
+    if (!sprite) {
+      sprite = new Sprite()
+      sprite.position.set((cell % this.data.cols) * CELL_W, Math.floor(cell / this.data.cols) * CELL_H)
       this.detailLayer.addChild(sprite)
       this.sprites.set(cell, sprite)
     }
-    this.logTextures()
-
-    if (missing.length > DETAIL_PER_FRAME) {
-      // Continue next frame with the remaining Cells.
-      this.detailKey = ''
-      cancelAnimationFrame(this.frame)
-      this.frame = requestAnimationFrame(() => this.updateDetail())
-    }
-  }
-
-  private distance(cell: number, x: number, y: number, cols: number): number {
-    const dx = ((cell % cols) + 0.5) * CELL_W - x
-    const dy = (Math.floor(cell / cols) + 0.5) * CELL_H - y
-    return dx * dx + dy * dy
+    sprite.texture = texture
+    sprite.width = CELL_W
+    sprite.height = CELL_H
   }
 
   private logTextures(): void {
-    if (!import.meta.env.DEV || this.cache.size === this.lastLoggedTextures) return
-    this.lastLoggedTextures = this.cache.size
-    console.debug(`[mosaic] live detail textures: ${this.cache.size} (limit ${this.cache.capacity})`)
+    if (!import.meta.env.DEV) return
+    const { detail, closeup } = this.caches
+    const line = `detail ${detail.size}/${detail.capacity}, close-up ${closeup.size}/${closeup.capacity}`
+    if (line === this.lastLoggedTextures) return
+    this.lastLoggedTextures = line
+    console.debug(`[mosaic] live textures: ${line}`)
   }
 
   private showTooltipAtClient(clientX: number, clientY: number): void {
@@ -348,7 +417,7 @@ export class MosaicScene {
     }
     const poster = data.posters[cell]!
     this.onTooltip({
-      title: poster.title,
+      title: poster.title.ru,
       year: poster.year,
       x,
       y,
@@ -360,11 +429,14 @@ export class MosaicScene {
   destroy(): void {
     if (this.destroyed) return
     this.destroyed = true
-    cancelAnimationFrame(this.frame)
+    this.overviewQueue.cancel()
+    clearTimeout(this.overviewUpload)
     this.abort.abort()
     this.observer.disconnect()
     // Detail sprites share the cache textures: drop them first, then release the cache.
     this.clearDetail()
+    for (const bitmap of this.thumbnails.values()) bitmap.close()
+    this.thumbnails.clear()
     // The viewport leaves the stage when destroyed, so the overview and Tint textures go with it here.
     this.viewport.destroy({ children: true, texture: true, textureSource: true })
     this.app.destroy({ removeView: true }, { children: true, texture: true, textureSource: true })

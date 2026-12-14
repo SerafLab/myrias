@@ -27,5 +27,3 @@ dist-ssr
 .claude/settings.local.json
 .claude/worktrees/
 
-# Generated test Library
-public/library/

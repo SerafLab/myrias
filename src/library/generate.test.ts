@@ -19,11 +19,11 @@ describe('generateTestLibrary', () => {
     expect(libraryIndexSchema.safeParse(library).success).toBe(true)
   })
 
-  test('has plausible years and no image path', () => {
+  test('has plausible years and a test image path', () => {
     for (const p of library.posters) {
       expect(p.year).toBeGreaterThanOrEqual(1960)
       expect(p.year).toBeLessThanOrEqual(2025)
-      expect(p.poster).toBeNull()
+      expect(p.poster).toBe(`/test-${p.id}.jpg`)
     }
   })
 
