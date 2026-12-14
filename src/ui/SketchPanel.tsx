@@ -4,6 +4,7 @@ import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
 import { LOW_VISIBILITY, type DrawingAnalysis } from '../sketch/suggest.ts'
 import type { Background, CornerColors, Drawing, DrawingId, FontId, FormatId, Settings, Sketch } from '../sketch/types.ts'
+import { cellsLabel } from './cells-label.ts'
 import { linearPickerPositions } from './gradient-pickers.ts'
 
 interface Props {
@@ -22,9 +23,6 @@ interface Props {
 
 const CORNER_LABELS = ['Top left corner', 'Top right corner', 'Bottom left corner', 'Bottom right corner']
 const FORMATS: FormatId[] = ['16:9', '1:1', '9:16']
-
-const CELL_PLURAL = new Intl.PluralRules('en')
-const cellsLabel = (count: number) => `${count} ${CELL_PLURAL.select(count) === 'one' ? 'cell' : 'cells'}`
 
 interface SegmentedProps<T extends string> {
   label: string

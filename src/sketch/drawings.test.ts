@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { DRAWINGS, drawingById } from './drawings.ts'
 
-test('the set has six shapes and six emoji, each with a Russian label', () => {
+test('the set has six shapes and six emoji, each with an English label', () => {
   expect(DRAWINGS.filter((d) => d.kind === 'shape')).toHaveLength(6)
   expect(DRAWINGS.filter((d) => d.kind === 'emoji')).toHaveLength(6)
   expect(new Set(DRAWINGS.map((d) => d.id)).size).toBe(12)
