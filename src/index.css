@@ -144,6 +144,13 @@ input[type='range']::-moz-range-thumb {
   right: 96px;
 }
 
+/* Between the sheet breakpoint and ~1000 px the TMDB credit wraps to up to three lines. */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .viewer {
+    bottom: 84px;
+  }
+}
+
 .viewer.solo {
   right: 48px;
   display: grid;
@@ -163,6 +170,7 @@ input[type='range']::-moz-range-thumb {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: max-content;
   max-width: 260px;
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--line);

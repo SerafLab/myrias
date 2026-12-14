@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { LoadingPlaceholder } from '../ui/LoadingPlaceholder.tsx'
 import { StateCard } from '../ui/StateCard.tsx'
+import { viewerState } from '../ui/viewer-state.ts'
 import { tooltipPosition } from './geometry.ts'
 import { posterUrl } from './poster-images.ts'
 import { MosaicScene, type MosaicData, type TooltipState } from './scene.ts'
@@ -11,15 +12,13 @@ const LAYOUT_TRANSITION_MS = 450
 interface Props {
   mosaic: MosaicData | null
   tint: number
-  /** The first Mosaic is not assembled yet: the loading placeholder is shown. */
-  loading: boolean
   /** The assembly failed: a card is shown over the blurred viewer. */
   failed: boolean
   /** Changes whenever the viewing area is about to change size: the Mosaic is then refitted. */
   refitKey: number
 }
 
-export function MosaicView({ mosaic, tint, loading, failed, refitKey }: Props) {
+export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<MosaicScene | null>(null)
   const [sceneFailed, setSceneFailed] = useState(false)
@@ -91,19 +90,21 @@ export function MosaicView({ mosaic, tint, loading, failed, refitKey }: Props) {
     return () => clearTimeout(timer)
   }, [scene, refitKey])
 
+  const state = viewerState({ sceneFailed, sceneReady: scene !== null, hasMosaic: mosaic !== null, failed })
+
   return (
     <div className="viewer" ref={containerRef}>
-      {loading && !sceneFailed && (
+      {state === 'placeholder' && (
         <div className="overlay">
           <LoadingPlaceholder />
         </div>
       )}
-      {sceneFailed && (
+      {state === 'no-webgl' && (
         <div className="overlay">
           <StateCard title="Не удалось показать Мозаику" text="Этот браузер не может показать Мозаику: нужна поддержка WebGL." />
         </div>
       )}
-      {failed && !sceneFailed && (
+      {state === 'error' && (
         <div className="overlay blur">
           <StateCard title="Не удалось собрать Мозаику" text="Измените настройки или обновите страницу." />
         </div>

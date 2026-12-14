@@ -11,7 +11,6 @@ import { SketchPanel } from './ui/SketchPanel.tsx'
 import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
 import { StateCard } from './ui/StateCard.tsx'
 import { TmdbCredit } from './ui/TmdbCredit.tsx'
-import { viewerState } from './ui/viewer-state.ts'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 
@@ -163,9 +162,9 @@ function Workspace({ posters }: { posters: Poster[] }) {
   // Keep keyboard focus on a visible control: the FAB after collapsing, the header button after expanding.
   // On a narrow screen the header button stays visible, so focus stays there.
   useEffect(() => {
-    if (!moveFocus.current || narrow) return
+    if (!moveFocus.current) return
     moveFocus.current = false
-    ;(collapsed ? fabRef : headerButtonRef).current?.focus()
+    if (!narrow) (collapsed ? fabRef : headerButtonRef).current?.focus()
   }, [collapsed, narrow])
 
   const toggle = () => {
@@ -179,13 +178,6 @@ function Workspace({ posters }: { posters: Poster[] }) {
       <MosaicView
         mosaic={mosaic}
         tint={settings.tint}
-        loading={
-          viewerState({
-            library: 'ready',
-            hasMosaic: mosaic !== null,
-            failed,
-          }) === 'placeholder'
-        }
         failed={failed}
         refitKey={refitKey}
       />
