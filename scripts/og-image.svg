@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Source of public/og.png: node scripts/og-image.ts. No Posters: TMDB images are not redistributed (ADR 0001). -->
+  <defs>
+    <linearGradient id="top" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#c1121f" />
+      <stop offset="1" stop-color="#e07a1f" />
+    </linearGradient>
+    <linearGradient id="bottom" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#1d3a8a" />
+      <stop offset="1" stop-color="#0b6e6e" />
+    </linearGradient>
+    <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0" />
+      <stop offset="1" stop-color="#fff" stop-opacity="1" />
+    </linearGradient>
+    <mask id="lower"><rect width="1200" height="630" fill="url(#fade)" /></mask>
+    <pattern id="cells" width="30" height="45" patternUnits="userSpaceOnUse">
+      <rect width="30" height="45" fill="none" stroke="#0a0a0b" stroke-opacity="0.45" stroke-width="3" />
+    </pattern>
+    <linearGradient id="shade" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#0a0a0b" stop-opacity="0.78" />
+      <stop offset="0.7" stop-color="#0a0a0b" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#0a0a0b" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#top)" />
+  <rect width="1200" height="630" fill="url(#bottom)" mask="url(#lower)" />
+  <rect width="1200" height="630" fill="url(#cells)" />
+  <rect width="1200" height="630" fill="url(#shade)" />
+  <g transform="translate(90 160)">
+    <rect width="96" height="96" rx="24" fill="#0a0a0b" />
+    <rect x="12" y="12" width="35" height="35" rx="8" fill="#c1121f" />
+    <rect x="49" y="12" width="35" height="35" rx="8" fill="#e07a1f" />
+    <rect x="12" y="49" width="35" height="35" rx="8" fill="#1d3a8a" />
+    <rect x="49" y="49" width="35" height="35" rx="8" fill="#0b6e6e" />
+  </g>
+  <text x="86" y="400" fill="#fff" font-family="Helvetica, Arial, sans-serif" font-size="150" font-weight="700" letter-spacing="-4">Myrias</text>
+  <text x="90" y="470" fill="#f2f2f3" fill-opacity="0.85" font-family="Helvetica, Arial, sans-serif" font-size="44">A mosaic of movie posters</text>
+</svg>

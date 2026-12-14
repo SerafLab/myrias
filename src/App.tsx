@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createAssemblyClient, createAssemblyWorker, type AssemblyClient } from './assembly/client.ts'
 import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
+import { settingsFromSearch, settingsToSearch } from './share/link.ts'
 import { cellColors } from './sketch/cell-colors.ts'
 import { clampGridWidth, FORMAT_RATIO, gridRows, maxGridWidth } from './sketch/grid.ts'
 import { renderOverlay } from './sketch/overlay.ts'
-import { assemblyKey, DEFAULT_SETTINGS } from './sketch/settings.ts'
+import { assemblyKey } from './sketch/settings.ts'
 import { analyzeDrawing, type DrawingAnalysis } from './sketch/suggest.ts'
 import type { Settings } from './sketch/types.ts'
 import { SketchPanel } from './ui/SketchPanel.tsx'
@@ -17,6 +18,9 @@ import { MosaicView } from './viewer/MosaicView.tsx'
 
 /** Pause after the last settings change before the Mosaic is recomputed. */
 const DEBOUNCE_MS = 100
+
+/** Pause after the last settings change before the page address is updated. */
+const ADDRESS_DEBOUNCE_MS = 300
 
 const NARROW_QUERY = '(max-width: 720px)'
 const subscribeNarrow = (notify: () => void) => {
@@ -70,10 +74,10 @@ export default function App() {
 }
 
 function Workspace({ posters }: { posters: Poster[] }) {
-  const [settings, setSettings] = useState<Settings>(() => ({
-    ...DEFAULT_SETTINGS,
-    width: clampGridWidth(DEFAULT_SETTINGS.width, DEFAULT_SETTINGS.format, posters.length),
-  }))
+  const [settings, setSettings] = useState<Settings>(() => {
+    const opened = settingsFromSearch(location.search)
+    return { ...opened, width: clampGridWidth(opened.width, opened.format, posters.length) }
+  })
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
   const [analysis, setAnalysis] = useState<DrawingAnalysis | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
@@ -104,6 +108,16 @@ function Workspace({ posters }: { posters: Poster[] }) {
   useEffect(() => {
     settingsRef.current = settings
   })
+
+  // Keep the address equal to the Link of the settings. Replace, not push: Back must not step through edits,
+  // and the pause keeps Safari from throttling history calls while a slider is dragged.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const search = settingsToSearch(settings)
+      history.replaceState(null, '', location.pathname + (search && `?${search}`))
+    }, ADDRESS_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [settings])
 
   // Everything except the Tint: a Tint change must not trigger assembly.
   const key = assemblyKey(settings)

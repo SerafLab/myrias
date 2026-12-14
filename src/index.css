@@ -395,6 +395,33 @@ input[type='range']::-moz-range-thumb {
   font-weight: 700;
 }
 
+.ph-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.toast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 10;
+  max-width: calc(100vw - 32px);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 14px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.toast[data-shown] {
+  opacity: 1;
+}
+
 .grab {
   display: none;
 }
@@ -922,11 +949,11 @@ textarea {
     background: rgb(255 255 255 / 0.22);
   }
 
-  .icon svg {
+  .icon[aria-expanded] svg {
     transform: rotate(90deg);
   }
 
-  .panel[data-collapsed] .icon svg {
+  .panel[data-collapsed] .icon[aria-expanded] svg {
     transform: rotate(-90deg);
   }
 
