@@ -43,7 +43,7 @@ export default function App() {
     <main className="app">
       <h1 className="brand">
         <i aria-hidden="true" />
-        Постерная мозаика
+        Myrias
       </h1>
       {library === null && (
         <div className="viewer solo">
