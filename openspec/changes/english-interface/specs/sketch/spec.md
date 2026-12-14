@@ -18,6 +18,25 @@ On first opening, the system SHALL show a ready Mosaic built from a default Sket
 - **WHEN** the user opens the site for the first time
 - **THEN** a Mosaic of the default Sketch is displayed without any input from the user
 
+### Requirement: Background suggestions for the Drawing
+When the Drawing is hard to see against the background beneath it, the system SHALL offer three backgrounds in which the Drawing stands out — the best dark, light and contrasting one, each measured with the Drawing on it; where the Drawing cannot stand out on any background of one of these kinds, the next most visible background takes its place — next to the Drawing choice, without the user asking. Each offer SHALL be previewed with the Drawing on it, and the one in which the Drawing stands out most SHALL be marked. Choosing an offer SHALL replace the background with that Corner gradient (Угловой градиент). The user SHALL be able to dismiss the offers and to open them on demand when the Drawing is visible.
+
+#### Scenario: Emoji blends into the default background
+- **WHEN** the user picks the movie camera emoji over the default background
+- **THEN** three background offers appear with the camera on each, and one of them is marked as the best
+
+#### Scenario: Applying an offer
+- **WHEN** the user chooses the marked offer
+- **THEN** the background becomes that Corner gradient, the Mosaic is reassembled, and the offers are replaced by a button to open them again
+
+#### Scenario: Visible Drawing
+- **WHEN** the Drawing is the white heart over the default background
+- **THEN** no offers are shown until the user presses «Match a background to the drawing»
+
+#### Scenario: Dismissed offers
+- **WHEN** the user dismisses the offers for an emoji
+- **THEN** they do not reappear until the user picks another Drawing or opens them on demand
+
 ## ADDED Requirements
 
 ### Requirement: English interface
