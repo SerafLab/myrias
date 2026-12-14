@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { ShareButton } from '../share/ShareButton.tsx'
+import type { SnapshotSource } from '../snapshot/prepare.ts'
+import { SnapshotButton } from '../snapshot/SnapshotButton.tsx'
 import { DRAWINGS, drawingById } from '../sketch/drawings.ts'
 import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
@@ -12,6 +14,8 @@ interface Props {
   settings: Settings
   /** Analysis of the Drawing in the current Sketch; null for the Inscription or until it is assembled. */
   analysis: DrawingAnalysis | null
+  /** Null until the Mosaic for the current settings is shown. */
+  snapshot: SnapshotSource | null
   maxWidth: number
   collapsed: boolean
   /** Narrow screen: the panel is a bottom sheet and its whole header toggles it. */
@@ -184,7 +188,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
   )
 }
 
-export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, onToggle, toggleRef, onChange }: Props) {
+export function SketchPanel({ settings, analysis, snapshot, maxWidth, collapsed, narrow, onToggle, toggleRef, onChange }: Props) {
   const { sketch, format, width, tint } = settings
   const { background, inscription, drawing, layer } = sketch
   const font = fontById(inscription.font)
@@ -242,6 +246,7 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
         <span className="grab" aria-hidden="true" />
         <h2>Settings</h2>
         <div className="ph-actions">
+          <SnapshotButton source={snapshot} />
           <ShareButton settings={settings} />
           <button
             ref={toggleRef}
