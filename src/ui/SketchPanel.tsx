@@ -4,6 +4,7 @@ import { FONTS, fontById } from '../sketch/fonts.ts'
 import { MIN_GRID_WIDTH } from '../sketch/grid.ts'
 import { LOW_VISIBILITY, type DrawingAnalysis } from '../sketch/suggest.ts'
 import type { Background, CornerColors, Drawing, DrawingId, FontId, FormatId, Settings, Sketch } from '../sketch/types.ts'
+import { cellsLabel } from './cells-label.ts'
 import { linearPickerPositions } from './gradient-pickers.ts'
 
 interface Props {
@@ -20,15 +21,8 @@ interface Props {
   onChange: (settings: Settings) => void
 }
 
-const CORNER_LABELS = ['Верхний левый угол', 'Верхний правый угол', 'Нижний левый угол', 'Нижний правый угол']
+const CORNER_LABELS = ['Top left corner', 'Top right corner', 'Bottom left corner', 'Bottom right corner']
 const FORMATS: FormatId[] = ['16:9', '1:1', '9:16']
-
-const CELL_PLURAL = new Intl.PluralRules('ru')
-const CELL_WORD: Partial<Record<Intl.LDMLPluralRule, string>> = {
-  one: 'клетка',
-  few: 'клетки',
-}
-const cellsLabel = (count: number) => `${count} ${CELL_WORD[CELL_PLURAL.select(count)] ?? 'клеток'}`
 
 interface SegmentedProps<T extends string> {
   label: string
@@ -137,7 +131,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
         <svg {...ICON_PROPS}>
           <path d={SPARK} />
         </svg>
-        Подобрать фон под рисунок
+        Match a background to the drawing
       </button>
     )
   }
@@ -158,7 +152,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
             <path d={SPARK} />
           </svg>
         )}
-        {low ? 'Рисунок сливается с фоном. Попробуйте один из этих:' : 'Фоны, на которых рисунок будет виден:'}
+        {low ? 'The drawing blends into the background. Try one of these:' : 'Backgrounds where the drawing will stand out:'}
       </p>
       <div className="chips" ref={chipsRef}>
         {offers.map((offer, index) => (
@@ -166,7 +160,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
             key={offer.name}
             type="button"
             className={index === 0 ? 'chip best' : 'chip'}
-            aria-label={`Фон: ${offer.name}${index === 0 ? ', лучший' : ''}`}
+            aria-label={`Background: ${offer.name}${index === 0 ? ', best' : ''}`}
             onClick={close(() => onPick(offer.colors))}
           >
             <span
@@ -183,7 +177,7 @@ function BackgroundOffers({ drawing, analysis, open, dismissed, onOpen, onClose,
         ))}
       </div>
       <button type="button" className="later" onClick={close(low ? onDismiss : onClose)}>
-        {low ? 'Оставить как есть' : 'Скрыть'}
+        {low ? 'Keep as is' : 'Hide'}
       </button>
     </div>
   )
@@ -238,20 +232,20 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
   return (
     <aside
       className="panel"
-      aria-label="Настройки"
+      aria-label="Settings"
       data-collapsed={collapsed || undefined}
       // On a wide screen the collapsed panel is off-screen; on a narrow one only its header stays usable.
       inert={collapsed && !narrow}
     >
       <header className="ph" onClick={narrow ? onToggle : undefined}>
         <span className="grab" aria-hidden="true" />
-        <h2>Настройки</h2>
+        <h2>Settings</h2>
         <button
           ref={toggleRef}
           className="icon"
           type="button"
           aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Развернуть панель' : 'Свернуть панель'}
+          aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
           onClick={narrow ? undefined : onToggle}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -262,13 +256,13 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
 
       <form className="pbody" inert={collapsed} onSubmit={(event) => event.preventDefault()}>
         <section>
-          <h3>Фон</h3>
+          <h3>Background</h3>
           <Segmented<Background['kind']>
-            label="Вид фона"
+            label="Background type"
             value={background.kind}
             options={[
-              { value: 'corner', label: 'Угловой градиент' },
-              { value: 'linear', label: 'Линейный' },
+              { value: 'corner', label: 'Corner gradient' },
+              { value: 'linear', label: 'Linear' },
             ]}
             onChange={switchKind}
           />
@@ -305,21 +299,21 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
               >
                 <input
                   type="color"
-                  aria-label="Начальный цвет"
+                  aria-label="Start color"
                   style={pickerStyle(positions!.from)}
                   value={background.from}
                   onChange={(e) => setBackground({ ...background, from: e.target.value })}
                 />
                 <input
                   type="color"
-                  aria-label="Конечный цвет"
+                  aria-label="End color"
                   style={pickerStyle(positions!.to)}
                   value={background.to}
                   onChange={(e) => setBackground({ ...background, to: e.target.value })}
                 />
               </div>
               <Slider
-                label="Угол"
+                label="Angle"
                 labelExtra={
                   <svg
                     className="arrow"
@@ -346,13 +340,13 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
         </section>
 
         <section>
-          <h3>Поверх фона</h3>
+          <h3>Over the background</h3>
           <Segmented<Sketch['layer']>
-            label="Что поверх фона"
+            label="Over the background"
             value={layer}
             options={[
-              { value: 'inscription', label: 'Надпись' },
-              { value: 'drawing', label: 'Рисунок' },
+              { value: 'inscription', label: 'Inscription' },
+              { value: 'drawing', label: 'Drawing' },
             ]}
             onChange={setLayer}
           />
@@ -360,12 +354,12 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
             <>
             <textarea
               rows={2}
-              aria-label="Текст надписи (можно несколько строк)"
+              aria-label="Inscription text (multiple lines allowed)"
               style={{ fontFamily: `"${font.family}"`, fontWeight: font.weight }}
               value={inscription.text}
               onChange={(e) => setInscription({ text: e.target.value })}
             />
-            <div className="fontpick" role="radiogroup" aria-label="Шрифт надписи">
+            <div className="fontpick" role="radiogroup" aria-label="Typeface">
               {FONTS.map((option) => (
                 <label key={option.id} title={option.label}>
                   <input
@@ -381,19 +375,19 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
                       fontWeight: option.weight,
                     }}
                   >
-                    Аа
+                    Aa
                   </span>
                 </label>
               ))}
             </div>
             <div className="inkrow">
-              <label htmlFor="ink">Цвет надписи</label>
+              <label htmlFor="ink">Inscription color</label>
               <input id="ink" type="color" value={inscription.color} onChange={(e) => setInscription({ color: e.target.value })} />
             </div>
             </>
           ) : (
             <>
-              <div className="fontpick drawpick" role="radiogroup" aria-label="Рисунок">
+              <div className="fontpick drawpick" role="radiogroup" aria-label="Drawing">
                 {DRAWINGS.map((option) => (
                   <label key={option.id} title={option.label}>
                     <input
@@ -415,11 +409,11 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
               </div>
               {drawingById(drawing.id).kind === 'shape' ? (
                 <div className="inkrow">
-                  <label htmlFor="drawing-ink">Цвет</label>
+                  <label htmlFor="drawing-ink">Color</label>
                   <input id="drawing-ink" type="color" value={drawing.color} onChange={(e) => setDrawing({ ...drawing, color: e.target.value })} />
                 </div>
               ) : (
-                <p className="hint">Эмодзи собирается в своих цветах</p>
+                <p className="hint">The emoji keeps its own colors</p>
               )}
               <BackgroundOffers
                 drawing={drawing}
@@ -442,15 +436,15 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
         </section>
 
         <section>
-          <h3>Мозаика</h3>
+          <h3>Mosaic</h3>
           <Segmented<FormatId>
-            label="Формат"
+            label="Format"
             value={format}
             options={FORMATS.map((f) => ({ value: f, label: f }))}
             onChange={(next) => onChange({ ...settings, format: next })}
           />
           <Slider
-            label="Ширина"
+            label="Width"
             valueText={cellsLabel(width)}
             min={Math.min(MIN_GRID_WIDTH, maxWidth)}
             max={maxWidth}
@@ -458,7 +452,7 @@ export function SketchPanel({ settings, analysis, maxWidth, collapsed, narrow, o
             onChange={(next) => onChange({ ...settings, width: next })}
           />
           <Slider
-            label="Подкраска"
+            label="Tint"
             valueText={`${Math.round(tint * 100)}%`}
             min={0}
             max={50}

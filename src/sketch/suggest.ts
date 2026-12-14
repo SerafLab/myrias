@@ -49,13 +49,13 @@ function candidates(drawingColor: string): Omit<BackgroundOffer, 'visibility'>[]
       : [hex(hue - 20, sat, 0.24), hex(hue + 20, sat, 0.3), hex(hue - 40, sat, 0.18), hex(hue + 40, sat, 0.26)]) as CornerColors,
   })
   return [
-    { name: 'Тёмный', kind: 'dark', colors: [hex(c, 0.35, 0.13), hex(c + 25, 0.35, 0.18), hex(c - 25, 0.3, 0.07), hex(c, 0.4, 0.11)] },
-    { name: 'Чёрный', kind: 'dark', colors: ['#050505', '#161616', '#000000', '#0d0d0d'] },
-    { name: 'Светлый', kind: 'light', colors: [hex(c, 0.4, 0.86), hex(c + 25, 0.45, 0.78), hex(c - 25, 0.4, 0.92), hex(c, 0.45, 0.82)] },
-    { name: 'Белый', kind: 'light', colors: ['#fafafa', '#eeeeee', '#ffffff', '#f4f4f4'] },
-    contrast(c, 'Контрастный'),
-    contrast(c + 90, 'Тёплый'),
-    contrast(c - 90, 'Холодный'),
+    { name: 'Dark', kind: 'dark', colors: [hex(c, 0.35, 0.13), hex(c + 25, 0.35, 0.18), hex(c - 25, 0.3, 0.07), hex(c, 0.4, 0.11)] },
+    { name: 'Black', kind: 'dark', colors: ['#050505', '#161616', '#000000', '#0d0d0d'] },
+    { name: 'Light', kind: 'light', colors: [hex(c, 0.4, 0.86), hex(c + 25, 0.45, 0.78), hex(c - 25, 0.4, 0.92), hex(c, 0.45, 0.82)] },
+    { name: 'White', kind: 'light', colors: ['#fafafa', '#eeeeee', '#ffffff', '#f4f4f4'] },
+    contrast(c, 'Contrast'),
+    contrast(c + 90, 'Warm'),
+    contrast(c - 90, 'Cool'),
   ]
 }
 

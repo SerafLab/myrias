@@ -7,7 +7,7 @@ export function TmdbCredit() {
       <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
         <img src={tmdbLogo} alt="TMDB" />
       </a>
-      <span>Данные о фильмах и постеры — TMDB. Продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.</span>
+      <span>Movie data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
     </footer>
   )
 }

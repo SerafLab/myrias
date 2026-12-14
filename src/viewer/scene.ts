@@ -429,7 +429,7 @@ export class MosaicScene {
     }
     const poster = data.posters[cell]!
     this.onTooltip({
-      title: poster.title.ru,
+      title: poster.title.en,
       year: poster.year,
       poster: poster.poster,
       x,

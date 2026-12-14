@@ -24,18 +24,18 @@ const emojiUrl = (codepoint: string) => EMOJI_URLS[`../assets/emoji/emoji_u${cod
 
 /** Shapes live in a 100x100 box. */
 export const DRAWINGS: DrawingDef[] = [
-  { kind: 'shape', id: 'heart', label: 'Сердце', path: 'M50 90C22 70 4 54 4 32C4 16 16 6 30 6C40 6 46 12 50 19C54 12 60 6 70 6C84 6 96 16 96 32C96 54 78 70 50 90Z' },
-  { kind: 'shape', id: 'plus', label: 'Плюс', path: 'M37 6H63V37H94V63H63V94H37V63H6V37H37Z' },
-  { kind: 'shape', id: 'star', label: 'Звезда', path: starPath() },
-  { kind: 'shape', id: 'circle', label: 'Круг', path: 'M50 6A44 44 0 1 0 50.01 6Z' },
-  { kind: 'shape', id: 'play', label: 'Плей', path: 'M24 8L90 50L24 92Z' },
-  { kind: 'shape', id: 'bolt', label: 'Молния', path: 'M60 2L16 56H46L38 98L84 40H54Z' },
-  { kind: 'emoji', id: 'camera', label: 'Кинокамера', url: emojiUrl('1f3a5') },
-  { kind: 'emoji', id: 'ticket', label: 'Билет', url: emojiUrl('1f39f') },
-  { kind: 'emoji', id: 'popcorn', label: 'Попкорн', url: emojiUrl('1f37f') },
-  { kind: 'emoji', id: 'clapper', label: 'Хлопушка', url: emojiUrl('1f3ac') },
-  { kind: 'emoji', id: 'projector', label: 'Кинопроектор', url: emojiUrl('1f4fd') },
-  { kind: 'emoji', id: 'rainbow', label: 'Радуга', url: emojiUrl('1f308') },
+  { kind: 'shape', id: 'heart', label: 'Heart', path: 'M50 90C22 70 4 54 4 32C4 16 16 6 30 6C40 6 46 12 50 19C54 12 60 6 70 6C84 6 96 16 96 32C96 54 78 70 50 90Z' },
+  { kind: 'shape', id: 'plus', label: 'Plus', path: 'M37 6H63V37H94V63H63V94H37V63H6V37H37Z' },
+  { kind: 'shape', id: 'star', label: 'Star', path: starPath() },
+  { kind: 'shape', id: 'circle', label: 'Circle', path: 'M50 6A44 44 0 1 0 50.01 6Z' },
+  { kind: 'shape', id: 'play', label: 'Play', path: 'M24 8L90 50L24 92Z' },
+  { kind: 'shape', id: 'bolt', label: 'Lightning', path: 'M60 2L16 56H46L38 98L84 40H54Z' },
+  { kind: 'emoji', id: 'camera', label: 'Movie camera', url: emojiUrl('1f3a5') },
+  { kind: 'emoji', id: 'ticket', label: 'Ticket', url: emojiUrl('1f39f') },
+  { kind: 'emoji', id: 'popcorn', label: 'Popcorn', url: emojiUrl('1f37f') },
+  { kind: 'emoji', id: 'clapper', label: 'Clapper board', url: emojiUrl('1f3ac') },
+  { kind: 'emoji', id: 'projector', label: 'Film projector', url: emojiUrl('1f4fd') },
+  { kind: 'emoji', id: 'rainbow', label: 'Rainbow', url: emojiUrl('1f308') },
 ]
 
 export function drawingById(id: DrawingId): DrawingDef {

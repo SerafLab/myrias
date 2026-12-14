@@ -13,7 +13,7 @@ export function LoadingPlaceholder() {
             <i key={color} style={{ background: color }} />
           ))}
         </span>
-        Загружаем библиотеку постеров…
+        Loading the poster library…
       </p>
     </div>
   )

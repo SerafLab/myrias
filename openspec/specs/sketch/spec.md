@@ -47,7 +47,7 @@ The system SHALL let the user add an Inscription (Надпись) over the backg
 The system SHALL size the Inscription automatically so that its widest line fills most of the Mosaic (Мозаика) width, while all lines fit inside its height with a margin on every side. The Inscription SHALL be centered vertically and horizontally.
 
 #### Scenario: Short word in a wide format
-- **WHEN** the Inscription is «КИНО» in the 16:9 format
+- **WHEN** the Inscription is «CINEMA» in the 16:9 format
 - **THEN** the word spans most of the Mosaic width, is centered, and no letter touches or crosses an edge
 
 #### Scenario: Many lines in a wide format
@@ -77,18 +77,11 @@ The system SHALL let the user set the Mosaic width in Cells, from 40 up to a max
 - **THEN** the width is reduced to the 9:16 maximum
 
 ### Requirement: Default Sketch
-On first opening, the system SHALL show a ready Mosaic built from a default Sketch: a Corner gradient with four distinct colors and the Inscription «КИНО».
+On first opening, the system SHALL show a ready Mosaic built from a default Sketch: a Corner gradient with four distinct colors and the Inscription «CINEMA».
 
 #### Scenario: First visit
 - **WHEN** the user opens the site for the first time
 - **THEN** a Mosaic of the default Sketch is displayed without any input from the user
-
-### Requirement: Russian interface
-The system SHALL present all interface text in Russian.
-
-#### Scenario: Controls are labelled in Russian
-- **WHEN** the user views the Sketch controls
-- **THEN** every label, option and hint is in Russian
 
 ### Requirement: Drawing over the background
 The system SHALL let the user put either the Inscription (Надпись) or a Drawing (Рисунок) over the background, not both. The Drawing SHALL be chosen from a fixed set: six shapes — heart, plus, star, circle, play and lightning — drawn in one solid color chosen by the user, and six film-themed emoji — movie camera, ticket, popcorn, clapper board, film projector and rainbow — drawn in their own colors. An emoji SHALL look the same on every device. Switching between the Inscription and the Drawing SHALL keep the text, typeface and color of the Inscription.
@@ -133,8 +126,19 @@ When the Drawing is hard to see against the background beneath it, the system SH
 
 #### Scenario: Visible Drawing
 - **WHEN** the Drawing is the white heart over the default background
-- **THEN** no offers are shown until the user presses «Подобрать фон под рисунок»
+- **THEN** no offers are shown until the user presses «Match a background to the drawing»
 
 #### Scenario: Dismissed offers
 - **WHEN** the user dismisses the offers for an emoji
 - **THEN** they do not reappear until the user picks another Drawing or opens them on demand
+
+### Requirement: English interface
+The system SHALL present all interface text in English and declare English as the page language. The system SHALL NOT offer a language switch.
+
+#### Scenario: Controls are labelled in English
+- **WHEN** the user views the Sketch controls
+- **THEN** every label, option, hint and accessible name is in English
+
+#### Scenario: Cell count wording
+- **WHEN** the Mosaic width is 1 or 80 Cells
+- **THEN** the width reads «1 cell» or «80 cells» respectively

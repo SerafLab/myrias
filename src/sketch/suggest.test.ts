@@ -72,7 +72,7 @@ describe('background offers', () => {
   })
 
   test('a white Drawing gets a dark best background, a dark one a light one', () => {
-    expect(['Тёмный', 'Чёрный']).toContain(analyze([[255, 255, 255]]).offers[0]!.name)
-    expect(['Светлый', 'Белый']).toContain(analyze([[17, 17, 17]]).offers[0]!.name)
+    expect(['Dark', 'Black']).toContain(analyze([[255, 255, 255]]).offers[0]!.name)
+    expect(['Light', 'White']).toContain(analyze([[17, 17, 17]]).offers[0]!.name)
   })
 })

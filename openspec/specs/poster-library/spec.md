@@ -15,7 +15,7 @@ The system SHALL load the Library (Библиотека) from a static index fil
 
 #### Scenario: Index cannot be loaded
 - **WHEN** the static index is missing or malformed
-- **THEN** the site shows a message in Russian that the Library could not be loaded and does not show a Mosaic
+- **THEN** the site shows a message in English that the Library could not be loaded and does not show a Mosaic
 
 #### Scenario: Entry without a Poster image
 - **WHEN** an index entry has no Poster image reference or only one of the two titles
