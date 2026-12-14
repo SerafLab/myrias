@@ -29,6 +29,8 @@ export interface MosaicData {
 export interface TooltipState {
   title: string
   year: number
+  /** Poster path in the index ("/abc.jpg"), for the thumbnail. */
+  poster: string
   /** Position inside the viewer, in CSS pixels. */
   x: number
   y: number
@@ -77,6 +79,8 @@ export class MosaicScene {
   private readonly thumbnails = new Map<number, ImageBitmap>()
   private overviewUpload = 0
   private readonly observer: ResizeObserver
+  /** Pending animation frame of a coalesced resize, or 0. */
+  private resizeFrame = 0
   private readonly abort = new AbortController()
   private data: MosaicData | null = null
   private limits = { min: 1, max: 1 }
@@ -138,7 +142,14 @@ export class MosaicScene {
       { signal },
     )
 
-    this.observer = new ResizeObserver(() => this.resize())
+    // A layout transition fires many resizes: handle one per frame.
+    this.observer = new ResizeObserver(() => {
+      if (this.resizeFrame) return
+      this.resizeFrame = requestAnimationFrame(() => {
+        this.resizeFrame = 0
+        this.resize(false)
+      })
+    })
     this.observer.observe(container)
   }
 
@@ -213,12 +224,17 @@ export class MosaicScene {
     }
   }
 
-  private resize(): void {
+  /** Shows the whole Mosaic fitted into the container, e.g. after the viewing area changed size. */
+  fitWhole(): void {
+    this.resize(true)
+  }
+
+  private resize(refit: boolean): void {
     if (this.destroyed) return
     const { clientWidth: w, clientHeight: h } = this.container
     if (w === 0 || h === 0) return
     this.app.renderer.resize(w, h)
-    this.applyWorld(false)
+    this.applyWorld(refit)
     this.updateDetail()
   }
 
@@ -419,10 +435,11 @@ export class MosaicScene {
     this.onTooltip({
       title: poster.title.ru,
       year: poster.year,
+      poster: poster.poster,
       x,
       y,
-      flipX: x > this.container.clientWidth - 220,
-      flipY: y > this.container.clientHeight - 80,
+      flipX: x > this.container.clientWidth - 280,
+      flipY: y > this.container.clientHeight - 90,
     })
   }
 
@@ -433,6 +450,7 @@ export class MosaicScene {
     clearTimeout(this.overviewUpload)
     this.abort.abort()
     this.observer.disconnect()
+    cancelAnimationFrame(this.resizeFrame)
     // Detail sprites share the cache textures: drop them first, then release the cache.
     this.clearDetail()
     for (const bitmap of this.thumbnails.values()) bitmap.close()

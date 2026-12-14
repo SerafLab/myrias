@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
+import { StateCard } from '../ui/StateCard.tsx'
+import { posterUrl } from './poster-images.ts'
 import { MosaicScene, type MosaicData, type TooltipState } from './scene.ts'
+
+/** Time for the layout transition of the viewing area (0.4 s in CSS) plus a margin. */
+const LAYOUT_TRANSITION_MS = 450
 
 interface Props {
   mosaic: MosaicData | null
   tint: number
-  /** Message shown over the viewer instead of the Mosaic, if any. */
-  error: string | null
+  /** The assembly failed: a card is shown over the blurred viewer. */
+  failed: boolean
+  /** Changes whenever the viewing area is about to change size: the Mosaic is then refitted. */
+  refitKey: number
 }
 
-export function MosaicView({ mosaic, tint, error }: Props) {
+export function MosaicView({ mosaic, tint, failed, refitKey }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<MosaicScene | null>(null)
   const [sceneFailed, setSceneFailed] = useState(false)
@@ -55,14 +62,24 @@ export function MosaicView({ mosaic, tint, error }: Props) {
     scene?.setTint(tint)
   }, [scene, tint])
 
-  const message = sceneFailed ? 'Этот браузер не может показать Мозаику: нужна поддержка WebGL.' : error
+  // Refit once the viewing area has finished changing size.
+  useEffect(() => {
+    if (!scene || refitKey === 0) return
+    const timer = setTimeout(() => scene.fitWhole(), LAYOUT_TRANSITION_MS)
+    return () => clearTimeout(timer)
+  }, [scene, refitKey])
 
   return (
     <div className="viewer" ref={containerRef}>
-      {message && (
-        <p className="viewer-message" role="alert">
-          {message}
-        </p>
+      {sceneFailed && (
+        <div className="overlay">
+          <StateCard title="Не удалось показать Мозаику" text="Этот браузер не может показать Мозаику: нужна поддержка WebGL." />
+        </div>
+      )}
+      {failed && !sceneFailed && (
+        <div className="overlay blur">
+          <StateCard title="Не удалось собрать Мозаику" text="Измените настройки или обновите страницу." />
+        </div>
       )}
       {tooltip && (
         <div
@@ -74,8 +91,11 @@ export function MosaicView({ mosaic, tint, error }: Props) {
             transform: `translate(${tooltip.flipX ? 'calc(-100% - 12px)' : '12px'}, ${tooltip.flipY ? 'calc(-100% - 12px)' : '12px'})`,
           }}
         >
-          <strong>{tooltip.title}</strong>
-          <span>{tooltip.year}</span>
+          <img src={posterUrl(tooltip.poster, 'w92')} alt="" width={40} height={60} />
+          <div>
+            <strong>{tooltip.title}</strong>
+            <span>{tooltip.year}</span>
+          </div>
         </div>
       )}
     </div>

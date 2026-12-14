@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import tmdbLogo from './assets/tmdb-logo.svg'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createAssemblyClient, createAssemblyWorker, type AssemblyClient } from './assembly/client.ts'
 import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
@@ -9,11 +8,23 @@ import { renderInscriptionMask } from './sketch/mask.ts'
 import { assemblyKey, DEFAULT_SETTINGS } from './sketch/settings.ts'
 import type { Settings } from './sketch/types.ts'
 import { SketchPanel } from './ui/SketchPanel.tsx'
+import { StateCard } from './ui/StateCard.tsx'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 
 /** Pause after the last settings change before the Mosaic is recomputed. */
 const DEBOUNCE_MS = 100
+
+const NARROW_QUERY = '(max-width: 720px)'
+const subscribeNarrow = (notify: () => void) => {
+  const query = matchMedia(NARROW_QUERY)
+  query.addEventListener('change', notify)
+  return () => query.removeEventListener('change', notify)
+}
+const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => matchMedia(NARROW_QUERY).matches)
+
+/** Colors of the default Sketch: the dots under the loading placeholder. */
+const LOADING_DOTS = DEFAULT_SETTINGS.sketch.background.kind === 'corner' ? DEFAULT_SETTINGS.sketch.background.colors : []
 
 export default function App() {
   const [library, setLibrary] = useState<LibraryResult | null>(null)
@@ -30,21 +41,39 @@ export default function App() {
 
   return (
     <main className="app">
-      {library === null && <p className="status">Загрузка библиотеки постеров…</p>}
+      <h1 className="brand">
+        <i aria-hidden="true" />
+        Постерная мозаика
+      </h1>
+      {library === null && (
+        <div className="viewer solo">
+          <div className="loading" role="status">
+            <div className="skeleton" />
+            <p>
+              <span className="dots" aria-hidden="true">
+                {LOADING_DOTS.map((color) => (
+                  <i key={color} style={{ background: color }} />
+                ))}
+              </span>
+              Загружаем библиотеку постеров…
+            </p>
+          </div>
+        </div>
+      )}
       {library?.ok === false && (
-        <p className="status error" role="alert">
-          Не удалось загрузить библиотеку постеров. Мозаику собрать нельзя.
-        </p>
+        <div className="viewer solo">
+          <StateCard
+            title="Не удалось загрузить библиотеку постеров"
+            text="Без неё мозаику не собрать. Проверьте соединение и попробуйте ещё раз."
+            action={
+              <button className="btn" type="button" onClick={() => location.reload()}>
+                Обновить
+              </button>
+            }
+          />
+        </div>
       )}
       {library?.ok === true && <Workspace posters={library.library.posters} />}
-      <footer className="attribution">
-        <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">
-          <img src={tmdbLogo} alt="TMDB" />
-        </a>
-        <p>
-          Данные о фильмах и постеры — TMDB. Продукт использует TMDB API, но не одобрен и не сертифицирован TMDB.
-        </p>
-      </footer>
     </main>
   )
 }
@@ -57,6 +86,9 @@ function Workspace({ posters }: { posters: Poster[] }) {
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
   const [failed, setFailed] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [refitKey, setRefitKey] = useState(0)
+  const narrow = useNarrow()
   const settingsRef = useRef(settings)
   const changedAt = useRef(0)
 
@@ -126,14 +158,31 @@ function Workspace({ posters }: { posters: Poster[] }) {
   const onChange = (next: Settings) =>
     setSettings({ ...next, width: clampGridWidth(next.width, next.format, posters.length) })
 
+  const toggle = () => {
+    setCollapsed((value) => !value)
+    setRefitKey((value) => value + 1)
+  }
+
   return (
-    <div className="workspace">
-      <MosaicView
-        mosaic={mosaic}
-        tint={settings.tint}
-        error={failed ? 'Не удалось собрать Мозаику. Измените настройки или обновите страницу.' : null}
+    <div className="workspace" data-collapsed={collapsed || undefined}>
+      <MosaicView mosaic={mosaic} tint={settings.tint} failed={failed} refitKey={refitKey} />
+      <SketchPanel
+        settings={settings}
+        maxWidth={maxGridWidth(settings.format, posters.length)}
+        collapsed={collapsed}
+        narrow={narrow}
+        onToggle={toggle}
+        onChange={onChange}
       />
-      <SketchPanel settings={settings} maxWidth={maxGridWidth(settings.format, posters.length)} onChange={onChange} />
+      {!narrow && (
+        <button className="fab" type="button" aria-label="Открыть настройки" inert={!collapsed} onClick={toggle}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="10" cy="17" r="2" />
+          </svg>
+        </button>
+      )}
     </div>
   )
 }

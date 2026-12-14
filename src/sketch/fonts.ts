@@ -1,3 +1,7 @@
+import '@fontsource/manrope/400.css'
+import '@fontsource/manrope/500.css'
+import '@fontsource/manrope/600.css'
+import '@fontsource/manrope/700.css'
 import '@fontsource/russo-one/400.css'
 import '@fontsource/rubik/900.css'
 import '@fontsource/unbounded/900.css'
