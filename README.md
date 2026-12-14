@@ -9,7 +9,7 @@
 
 **Live demo: https://seraflab.github.io/myrias/**
 
-![A mosaic spelling "CINEMA" over a four-corner gradient, built from movie posters](docs/screenshot.jpg)
+![A mosaic spelling "CINEMA" over a red-to-blue gradient, built from movie posters](docs/screenshot.jpg)
 
 ## Features
 

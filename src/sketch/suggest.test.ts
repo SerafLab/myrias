@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest'
 import { MASK_CELL_H, MASK_CELL_W, type Overlay } from './cell-colors.ts'
 import { DEFAULT_SETTINGS } from './settings.ts'
+import type { Background } from './types.ts'
 import { analyzeDrawing, LOW_VISIBILITY } from './suggest.ts'
 
 const COLS = 80
 const ROWS = 30
 const RATIO = 16 / 9
-const { background } = DEFAULT_SETTINGS.sketch
+/** A fixed Corner gradient, so these tests do not depend on the default Sketch. */
+const background: Background = { kind: 'corner', colors: ['#c1121f', '#e07a1f', '#1d3a8a', '#0b6e6e'] }
 
 /** A block in the middle of the Mosaic; its columns cycle through `colors`, like a multi-color emoji. */
 function block(colors: [number, number, number][]): Overlay {
@@ -29,6 +31,16 @@ const TICKET: [number, number, number][] = [[216, 70, 74], [183, 42, 60], [240, 
 const CLAPPER: [number, number, number][] = [[103, 103, 103], [60, 60, 60], [230, 230, 230]]
 
 describe('drawing visibility on the default background', () => {
+  const onDefault = (colors: [number, number, number][]) =>
+    analyzeDrawing(block(colors), DEFAULT_SETTINGS.sketch.background, COLS, ROWS, RATIO).visibility
+
+  test('the white shape stands out and the movie camera blends in', () => {
+    expect(onDefault([[255, 255, 255]])).toBeGreaterThan(LOW_VISIBILITY)
+    expect(onDefault(CAMERA)).toBeLessThan(LOW_VISIBILITY)
+  })
+})
+
+describe('drawing visibility on a Corner gradient', () => {
   test('the white shape stands out', () => {
     expect(analyze([[255, 255, 255]]).visibility).toBeGreaterThan(LOW_VISIBILITY)
   })
