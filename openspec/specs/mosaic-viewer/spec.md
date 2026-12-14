@@ -40,11 +40,11 @@ The system SHALL show the Posters in the visible area with enough detail to reco
 - **THEN** that Poster is shown sharp enough to read the title printed on it
 
 ### Requirement: Film tooltip
-The system SHALL show a thumbnail of the Poster (Постер), the Russian title and the year of the film in a Cell (Клетка) when the user hovers over it with a pointer or taps it on a touch screen. The tooltip SHALL disappear when the pointer leaves the Mosaic or the user taps outside the Mosaic.
+The system SHALL show a thumbnail of the Poster (Постер), the English title and the year of the film in a Cell (Клетка) when the user hovers over it with a pointer or taps it on a touch screen. The tooltip SHALL disappear when the pointer leaves the Mosaic or the user taps outside the Mosaic.
 
 #### Scenario: Hover on desktop
 - **WHEN** the user hovers over a Cell
-- **THEN** a tooltip next to the pointer shows that film's Poster thumbnail, Russian title and year
+- **THEN** a tooltip next to the pointer shows that film's Poster thumbnail, English title and year
 
 #### Scenario: Tap on a phone
 - **WHEN** the user taps a Cell without dragging
@@ -88,8 +88,8 @@ When a Mosaic is shown, the system SHALL immediately show every Cell in the colo
 - **THEN** only Posters of the new Mosaic appear in it
 
 ### Requirement: Loading state
-While the Library (Библиотека) is loading, the system SHALL show a placeholder in place of the Mosaic and a message in Russian that the Library is loading.
+While the Library (Библиотека) is loading, the system SHALL show a placeholder in place of the Mosaic and a message in English that the Library is loading.
 
 #### Scenario: Slow network
 - **WHEN** the static index takes several seconds to load
-- **THEN** a Mosaic placeholder and the message «Загружаем библиотеку постеров…» are shown until the first Mosaic appears
+- **THEN** a Mosaic placeholder and the message «Loading the poster library…» are shown until the first Mosaic appears
