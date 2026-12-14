@@ -709,6 +709,12 @@ textarea {
   color: var(--text);
 }
 
+.ask[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
 .ask:focus-visible,
 .later:focus-visible,
 .chip:focus-visible {

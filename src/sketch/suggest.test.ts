@@ -60,6 +60,17 @@ describe('background offers', () => {
     },
   )
 
+  test('a mid-tone Drawing gets one dark, one light and one contrasting background', () => {
+    const kinds = analyze([[216, 70, 74]]).offers.map((o) => o.kind)
+    expect([...kinds].sort()).toEqual(['contrast', 'dark', 'light'])
+  })
+
+  test('a white Drawing still gets a dark and a contrasting background, not only the darkest ones', () => {
+    const kinds = analyze([[255, 255, 255]]).offers.map((o) => o.kind)
+    expect(kinds).toContain('dark')
+    expect(kinds).toContain('contrast')
+  })
+
   test('a white Drawing gets a dark best background, a dark one a light one', () => {
     expect(['Тёмный', 'Чёрный']).toContain(analyze([[255, 255, 255]]).offers[0]!.name)
     expect(['Светлый', 'Белый']).toContain(analyze([[17, 17, 17]]).offers[0]!.name)

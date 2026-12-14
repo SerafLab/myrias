@@ -126,10 +126,12 @@ function Workspace({ posters }: { posters: Poster[] }) {
           if (cancelled) return
           const ratio = FORMAT_RATIO[format]
           const colors = cellColors(sketch, cols, rows, ratio, overlay)
+          const assembled = client.assemble(colors)
+          // Measured while the Worker assembles, so it does not delay the Mosaic.
           if (overlay && sketch.layer === 'drawing') {
             drawingAnalysis = analyzeDrawing(overlay, sketch.background, cols, rows, ratio, assemblyKey(settingsRef.current))
           }
-          const assignment = await client.assemble(colors)
+          const assignment = await assembled
           if (cancelled || !assignment) return
           mosaic = {
             cols,

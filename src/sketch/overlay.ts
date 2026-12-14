@@ -80,7 +80,7 @@ async function renderInscription(inscription: Inscription, cols: number, rows: n
 
 const emojiImages = new Map<string, Promise<HTMLImageElement>>()
 
-/** Decodes an emoji SVG at the working size; the files have a viewBox but no intrinsic size. */
+/** Decodes an emoji SVG at the working size. */
 function loadEmoji(url: string): Promise<HTMLImageElement> {
   let image = emojiImages.get(url)
   if (!image) {

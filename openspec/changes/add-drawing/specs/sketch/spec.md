@@ -31,7 +31,7 @@ The system SHALL size the Drawing by its visible outline so that it fills most o
 - **THEN** the heart keeps its proportions, fits inside the Mosaic width with a margin and is centered
 
 ### Requirement: Background suggestions for the Drawing
-When the Drawing is hard to see against the background beneath it, the system SHALL offer three backgrounds in which the Drawing stands out — dark, light and contrasting — next to the Drawing choice, without the user asking. Each offer SHALL be previewed with the Drawing on it, and the one in which the Drawing stands out most SHALL be marked. Choosing an offer SHALL replace the background with that Corner gradient (Угловой градиент). The user SHALL be able to dismiss the offers and to open them on demand when the Drawing is visible.
+When the Drawing is hard to see against the background beneath it, the system SHALL offer three backgrounds in which the Drawing stands out — the best dark, light and contrasting one, each measured with the Drawing on it; where the Drawing cannot stand out on any background of one of these kinds, the next most visible background takes its place — next to the Drawing choice, without the user asking. Each offer SHALL be previewed with the Drawing on it, and the one in which the Drawing stands out most SHALL be marked. Choosing an offer SHALL replace the background with that Corner gradient (Угловой градиент). The user SHALL be able to dismiss the offers and to open them on demand when the Drawing is visible.
 
 #### Scenario: Emoji blends into the default background
 - **WHEN** the user picks the movie camera emoji over the default background

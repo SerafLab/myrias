@@ -141,7 +141,7 @@ describe('cellColors with an overlay', () => {
     expect([r, g, b]).toEqual([0.5, 0, 0.5])
   })
 
-  test('an emoji-like multi-color overlay keeps its per-Cell colors whatever the shape color is', () => {
+  test('Cell colors come from the colors of the overlay, not from a single ink color', () => {
     const overlay: Overlay = new Uint8ClampedArray(overlayW * overlayH * 4)
     // First Cell fully red, second Cell fully blue.
     for (let y = 0; y < overlayH; y++) {
