@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { backgroundCellColors } from './background.ts'
-import { cellColors, MASK_CELL_H, MASK_CELL_W, type InscriptionMask } from './cell-colors.ts'
-import { HEIGHT_FILL, inscriptionScale, WIDTH_FILL } from './scale.ts'
+import { cellColors, MASK_CELL_H, MASK_CELL_W, type Overlay } from './cell-colors.ts'
+import { HEIGHT_FILL, inscriptionScale, visibleBounds, WIDTH_FILL } from './scale.ts'
+import { DEFAULT_SETTINGS } from './settings.ts'
 import type { Sketch } from './types.ts'
 
 const at = (colors: Float32Array, cols: number, i: number, j: number) => [
@@ -105,30 +106,64 @@ describe('LinearGradient background', () => {
   })
 })
 
-describe('cellColors with an Inscription mask', () => {
+describe('cellColors with an overlay', () => {
   const sketch: Sketch = {
     background: { kind: 'linear', from: '#000000', to: '#000000', angle: 0 },
     inscription: { text: 'x', color: '#ffffff', font: 'rubik' },
+    drawing: DEFAULT_SETTINGS.sketch.drawing,
+    layer: 'inscription',
   }
   const cols = 2
   const rows = 1
-  const maskW = cols * MASK_CELL_W
-  const maskH = rows * MASK_CELL_H
+  const overlayW = cols * MASK_CELL_W
+  const overlayH = rows * MASK_CELL_H
+
+  /** Paints pixel columns `xs` (inside the first Cell) with an opaque color. */
+  const paint = (overlay: Overlay, xs: number[], [r, g, b]: [number, number, number]) => {
+    for (let y = 0; y < overlayH; y++) {
+      for (const x of xs) overlay.set([r, g, b, 255], (y * overlayW + x) * 4)
+    }
+  }
 
   test('a Cell half covered by a white Inscription on black is middle grey', () => {
-    const mask: InscriptionMask = new Uint8ClampedArray(maskW * maskH)
-    // First Cell: left 4 of 8 pixel columns fully covered; second Cell: empty.
-    for (let y = 0; y < maskH; y++) for (let x = 0; x < MASK_CELL_W / 2; x++) mask[y * maskW + x] = 255
-    const colors = cellColors(sketch, cols, rows, 2 / 3, mask)
+    const overlay: Overlay = new Uint8ClampedArray(overlayW * overlayH * 4)
+    paint(overlay, [0, 1, 2, 3], [255, 255, 255])
+    const colors = cellColors(sketch, cols, rows, 2 / 3, overlay)
     expect(at(colors, cols, 0, 0)).toEqual([0.5, 0.5, 0.5])
     expect(at(colors, cols, 1, 0)).toEqual([0, 0, 0])
   })
 
-  test('an empty mask or no mask leaves the pure background', () => {
-    const empty = cellColors(sketch, cols, rows, 2 / 3, new Uint8ClampedArray(maskW * maskH))
+  test('a Cell half red and half blue becomes their average, not the background', () => {
+    const overlay: Overlay = new Uint8ClampedArray(overlayW * overlayH * 4)
+    paint(overlay, [0, 1, 2, 3], [255, 0, 0])
+    paint(overlay, [4, 5, 6, 7], [0, 0, 255])
+    const [r, g, b] = at(cellColors(sketch, cols, rows, 2 / 3, overlay), cols, 0, 0)
+    expect([r, g, b]).toEqual([0.5, 0, 0.5])
+  })
+
+  test('an empty overlay or no overlay leaves the pure background', () => {
+    const empty = cellColors(sketch, cols, rows, 2 / 3, new Uint8ClampedArray(overlayW * overlayH * 4))
     const none = cellColors(sketch, cols, rows, 2 / 3, null)
     expect([...empty]).toEqual([...none])
     expect([...none]).toEqual([0, 0, 0, 0, 0, 0])
+  })
+})
+
+describe('visibleBounds', () => {
+  const W = 20
+  const H = 10
+  const image = () => new Uint8ClampedArray(W * H * 4)
+
+  test('finds the box of the visible pixels', () => {
+    const rgba = image()
+    for (const [x, y] of [[3, 2], [12, 7], [8, 4]] as const) rgba[(y * W + x) * 4 + 3] = 255
+    expect(visibleBounds(rgba, W, H)).toEqual({ x: 3, y: 2, w: 10, h: 6 })
+  })
+
+  test('ignores nearly transparent pixels and returns null for an empty image', () => {
+    const rgba = image()
+    rgba[(5 * W + 5) * 4 + 3] = 10
+    expect(visibleBounds(rgba, W, H)).toBeNull()
   })
 })
 

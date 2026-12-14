@@ -4,8 +4,9 @@ import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
 import { cellColors } from './sketch/cell-colors.ts'
 import { clampGridWidth, FORMAT_RATIO, gridRows, maxGridWidth } from './sketch/grid.ts'
-import { renderInscriptionMask } from './sketch/mask.ts'
+import { renderOverlay } from './sketch/overlay.ts'
 import { assemblyKey, DEFAULT_SETTINGS } from './sketch/settings.ts'
+import { analyzeDrawing, type DrawingAnalysis } from './sketch/suggest.ts'
 import type { Settings } from './sketch/types.ts'
 import { SketchPanel } from './ui/SketchPanel.tsx'
 import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
@@ -74,6 +75,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
     width: clampGridWidth(DEFAULT_SETTINGS.width, DEFAULT_SETTINGS.format, posters.length),
   }))
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
+  const [analysis, setAnalysis] = useState<DrawingAnalysis | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
   const [failed, setFailed] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -118,10 +120,15 @@ function Workspace({ posters }: { posters: Poster[] }) {
         const cols = width
         const rows = gridRows(width, format)
         let mosaic: MosaicData
+        let drawingAnalysis: DrawingAnalysis | null = null
         try {
-          const mask = await renderInscriptionMask(sketch.inscription, cols, rows)
+          const overlay = await renderOverlay(sketch, cols, rows)
           if (cancelled) return
-          const colors = cellColors(sketch, cols, rows, FORMAT_RATIO[format], mask)
+          const ratio = FORMAT_RATIO[format]
+          const colors = cellColors(sketch, cols, rows, ratio, overlay)
+          if (overlay && sketch.layer === 'drawing') {
+            drawingAnalysis = analyzeDrawing(overlay, sketch.background, cols, rows, ratio)
+          }
           const assignment = await client.assemble(colors)
           if (cancelled || !assignment) return
           mosaic = {
@@ -138,6 +145,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
         }
         setFailed(false)
         setMosaic(mosaic)
+        setAnalysis(drawingAnalysis)
         if (import.meta.env.DEV) {
           requestAnimationFrame(() =>
             requestAnimationFrame(() =>
@@ -183,6 +191,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
       />
       <SketchPanel
         settings={settings}
+        analysis={analysis}
         maxWidth={maxGridWidth(settings.format, posters.length)}
         collapsed={collapsed}
         narrow={narrow}
