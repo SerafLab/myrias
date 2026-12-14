@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createAssemblyClient, createAssemblyWorker, type AssemblyClient } from './assembly/client.ts'
 import { loadLibrary, type LibraryResult } from './library/load.ts'
 import type { Poster } from './library/schema.ts'
@@ -13,6 +13,7 @@ import { SketchPanel } from './ui/SketchPanel.tsx'
 import { LoadingPlaceholder } from './ui/LoadingPlaceholder.tsx'
 import { StateCard } from './ui/StateCard.tsx'
 import { TmdbCredit } from './ui/TmdbCredit.tsx'
+import type { SnapshotSource } from './snapshot/SnapshotButton.tsx'
 import type { MosaicData } from './viewer/scene.ts'
 import { MosaicView } from './viewer/MosaicView.tsx'
 
@@ -79,6 +80,8 @@ function Workspace({ posters }: { posters: Poster[] }) {
     return { ...opened, width: clampGridWidth(opened.width, opened.format, posters.length) }
   })
   const [mosaic, setMosaic] = useState<MosaicData | null>(null)
+  /** Assembly key of the shown Mosaic. */
+  const [mosaicKey, setMosaicKey] = useState('')
   const [analysis, setAnalysis] = useState<DrawingAnalysis | null>(null)
   const [client, setClient] = useState<AssemblyClient | null>(null)
   const [failed, setFailed] = useState(false)
@@ -131,6 +134,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
     const timer = setTimeout(() => {
       void (async () => {
         const { sketch, format, width } = settingsRef.current
+        const assembledKey = assemblyKey(settingsRef.current)
         const cols = width
         const rows = gridRows(width, format)
         let mosaic: MosaicData
@@ -163,6 +167,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
         }
         setFailed(false)
         setMosaic(mosaic)
+        setMosaicKey(assembledKey)
         setAnalysis(drawingAnalysis)
         if (import.meta.env.DEV) {
           requestAnimationFrame(() =>
@@ -178,6 +183,12 @@ function Workspace({ posters }: { posters: Poster[] }) {
       clearTimeout(timer)
     }
   }, [key, client, posters])
+
+  // Only a Mosaic built from the current Sketch, format and width is saved; a Tint change keeps it but is a new source.
+  const snapshot = useMemo<SnapshotSource | null>(
+    () => (mosaic && mosaicKey === key ? { mosaic, tint: settings.tint, format: settings.format } : null),
+    [mosaic, mosaicKey, key, settings.tint, settings.format],
+  )
 
   const onChange = (next: Settings) =>
     setSettings({
@@ -210,6 +221,7 @@ function Workspace({ posters }: { posters: Poster[] }) {
       <SketchPanel
         settings={settings}
         analysis={analysis?.key === key ? analysis : null}
+        snapshot={snapshot}
         maxWidth={maxGridWidth(settings.format, posters.length)}
         collapsed={collapsed}
         narrow={narrow}
